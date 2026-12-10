@@ -1,0 +1,201 @@
+
+  GET|HEAD  / ............................................................ Auth\AuthenticatedSessionController@landing
+  GET|HEAD  admin-CTO/view/{id} .................................. admin.overtime.viewPdf › AdminController@viewCtoPdf
+  GET|HEAD  admin-cto/view/{id} ....................................... admin.cto.viewPdf › AdminController@viewCtoPdf
+  GET|HEAD  admin-leave/view/{id} ...................................... admin.leave.viewPdf › AdminController@viewPdf
+  GET|HEAD  admin-profile .............................................. admin.profile.index › AdminController@profile
+  PATCH     admin-profile/update-email .............................. admin-email.update › AdminController@updateEmail
+  PATCH     admin-profile/update-profile ........................ admin-profile.update › AdminController@updateProfile
+  POST      admin/CTO/{id}/cancel ....................................... admin.cto_cancel › AdminController@cancelCTO
+  POST      admin/CTO/{id}/restore .................................... admin.cto_restore › AdminController@restoreCTO
+  GET|HEAD  admin/coc-logs .............................................. coc_logs.admin › CocLogController@indexAdmin
+  GET|HEAD  admin/cto-request ................................ admin.make_cto_request › AdminController@makeCTORequest
+  GET|HEAD  admin/cto-requests ...................................... admin.cto_requests › AdminController@ctoRequests
+  GET|HEAD  admin/cto/details/{id} ....................................... admin.cto_details › AdminController@showcto
+  GET|HEAD  admin/dashboard .................................................. admin.dashboard › AdminController@index
+  GET|HEAD  admin/details/{id} ............................................... admin.leave_show › AdminController@show
+  GET|HEAD  admin/employees ................................................. admin.on_leave › AdminController@onLeave
+  GET|HEAD  admin/holidays .......................................... admin.holiday.calendar › AdminController@holiday
+  GET|HEAD  admin/leaderboard ........................................ admin.leaderboard › AdminController@leaderboard
+  GET|HEAD  admin/leave-request .......................... admin.make_leave_request › AdminController@makeLeaveRequest
+  GET|HEAD  admin/leave/details/{id} ................................. admin.leave_details › AdminController@showleave
+  POST      admin/leaves/{id}/cancel ..................................... admin.leave_cancel › AdminController@cancel
+  POST      admin/leaves/{id}/restore .................................. admin.leave_restore › AdminController@restore
+  DELETE    admin/my-CTO-requests/delete/{id} ........................... admin.cto_delete › AdminController@deleteCTO
+  PUT       admin/my-CTO-requests/update/{id} ........................... admin.cto_update › AdminController@updateCTO
+  GET|HEAD  admin/my-CTO-requests/{id} ......................... admin.my_cto_requests › AdminController@myCtoRequests
+  GET|HEAD  admin/my-extend-leave-applications admin.my_extend_applications › AdminController@myExtendLeaveApplicatio…
+  GET|HEAD  admin/my-extend-leave-applications/{userId} ..................... AdminController@getUserLeaveApplications
+  GET|HEAD  admin/my-leave-requests ................................... admin.my_requests › AdminController@myRequests
+  DELETE    admin/my-leave-requests/delete/{id} ..................... admin.leave_delete › AdminController@deleteLeave
+  GET|HEAD  admin/my-leave-requests/edit/{id} ........................... admin.leave_edit › AdminController@editLeave
+  PUT       admin/my-leave-requests/update/{id} ..................... admin.leave_update › AdminController@updateLeave
+  GET|HEAD  admin/my-untimely-sick-leave-applications admin.my_untimely_sick_applications › AdminController@untimelyS…
+  GET|HEAD  admin/my-untimely-sick-leave-applications/{userId} .. AdminController@getUserUntimelySickLeaveApplications
+  POST      admin/overtime-request/store ..................... admin_overtime_request.store › AdminController@storeCTO
+  GET|HEAD  admin/password-edit .......... admin.profile.partials.update-password-form › AdminController@password_edit
+  GET|HEAD  admin/profile-edit . admin.profile.partials.update-profile-information-form › AdminController@profile_edit
+  POST      admin/request-leave ..................................... admin-request.leave › AdminController@storeLeave
+  GET|HEAD  admin/requests ................................................. admin.requests › AdminController@requests
+  GET|HEAD  admins/modal .............................................. admins.modal › AdminController@showAdminsModal
+  GET|HEAD  api/leaves .................................................................. EmployeeController@getLeaves
+  GET|HEAD  api/overtimes ............................................................ EmployeeController@getOvertimes
+  GET|HEAD  check-existing-roles ............................ check.existing.roles › UserController@checkExistingRoles
+  POST      coc-logs/store ................................................... coc-logs.store › CocLogController@store
+  PUT       coc-logs/{cocLog} .............................................. coc-logs.update › CocLogController@update
+  DELETE    coc-logs/{cocLog} ............................................ coc-logs.destroy › CocLogController@destroy
+  GET|HEAD  coc-logs/{cocLog}/edit ............................................. coc-logs.edit › CocLogController@edit
+  GET|HEAD  coc-logs/{id} ............................................. coc-logs.show › CocLogController@showHRCocLogs
+  GET|HEAD  coc-logs/{id}/pdf ..................................... coc-logs.pdf › CocLogController@generateCocLogsPdf
+  GET|HEAD  confirm-password .............................. password.confirm › Auth\ConfirmablePasswordController@show
+  POST      confirm-password ................................................ Auth\ConfirmablePasswordController@store
+  GET|HEAD  cto-limit-warning ........................................................................................ 
+  GET|HEAD  cto-profile ........................................ cto.profile.index › OvertimeRequestController@profile
+  PATCH     cto-profile ........................................ cto-profile.update › OvertimeRequestController@update
+  GET|HEAD  cto-profile-edit ....................................... cto.profile.edit › OvertimeRequestController@edit
+  GET|HEAD  cto/dashboard ........................................ cto.dashboard › OvertimeRequestController@dashboard
+  POST      cto/{cto}/admin-review ...................................... cto.admin-review › AdminController@ctoreview
+  POST      cto/{cto}/hr-review ............................................... cto.hr-review › HrController@ctoreview
+  POST      cto/{id}/cancel ....................................... employee.cto_cancel › EmployeeController@cancelCTO
+  POST      cto/{id}/restore .................................... employee.cto_restore › EmployeeController@restoreCTO
+  GET|HEAD  details-overtime/{id} ................................. cto.overtime_show › OvertimeRequestController@show
+  GET|HEAD  details/{id} ............................................... employee.leave_show › EmployeeController@show
+  POST      email/verification-notification ... verification.send › Auth\EmailVerificationNotificationController@store
+  GET|HEAD  employee-balances .............................. employee-balances.index › EmployeeBalanceController@index
+  PUT       employee-balances/{user} ..................... employee-balances.update › EmployeeBalanceController@update
+  GET|HEAD  employee/calendar ................................ employee.holiday.calendar › EmployeeController@calendar
+  GET|HEAD  forgot-password ............................... password.request › Auth\PasswordResetLinkController@create
+  POST      forgot-password .................................. password.email › Auth\PasswordResetLinkController@store
+  GET|HEAD  holidays ................................................... holiday.calendar › EmployeeController@holiday
+  GET|HEAD  hr-cto/view/{id} ................................................ hr.cto.viewPdf › HrController@viewCtoPdf
+  GET|HEAD  hr-leave/view/{id} ............................................... hr.leave.viewPdf › HrController@viewPdf
+  GET|HEAD  hr-overtime/view/{id} ...................................... hr.overtime.viewPdf › HrController@viewCtoPdf
+  GET|HEAD  hr-profile ....................................................... hr.profile.index › HrController@profile
+  PATCH     hr-profile/update-email ....................................... hr-email.update › HrController@updateEmail
+  PATCH     hr-profile/update-profile ................................. hr-profile.update › HrController@updateProfile
+  PUT       hr-supervisor-info/{id} ........................ hr-supervisor-info.update › HRSupervisorController@update
+  POST      hr/CTO/{id}/cancel ................................................ hr.cto_cancel › HrController@cancelCTO
+  POST      hr/CTO/{id}/restore ............................................. hr.cto_restore › HrController@restoreCTO
+  GET|HEAD  hr/calendar .................................................. hr.holiday.calendar › HrController@calendar
+  GET|HEAD  hr/coc-logs ....................................................... coc_logs.hr › CocLogController@indexHR
+  GET|HEAD  hr/cto-request ......................................... hr.make_cto_request › HrController@makeCTORequest
+  GET|HEAD  hr/cto-requests ............................................... hr.cto_requests › HrController@ctoRequests
+  GET|HEAD  hr/cto/details/{id} ................................................ hr.cto_details › HrController@showcto
+  GET|HEAD  hr/dashboard ........................................................... hr.dashboard › HrController@index
+  GET|HEAD  hr/details/{id} ........................................................ hr.leave_show › HrController@show
+  GET|HEAD  hr/employee-balances ...................... hr.employee-balances.index › EmployeeBalanceController@indexHr
+  PUT       hr/employee-balances/{user} ............. hr.employee-balances.update › EmployeeBalanceController@updateHr
+  GET|HEAD  hr/employees .......................................................... hr.on_leave › HrController@onLeave
+  GET|HEAD  hr/holidays ..................................................... hr.holidays.index › HrController@holiday
+  POST      hr/holidays ....................................................... hr.holidays.store › HrController@store
+  GET|HEAD  hr/holidays/create .............................................. hr.holidays.create › HrController@create
+  PUT       hr/holidays/{holiday} ........................................... hr.holidays.update › HrController@update
+  DELETE    hr/holidays/{holiday} ......................................... hr.holidays.destroy › HrController@destroy
+  GET|HEAD  hr/holidays/{holiday}/edit .......................................... hr.holidays.edit › HrController@edit
+  GET|HEAD  hr/leaderboard ................................................. hr.leaderboard › HrController@leaderboard
+  GET|HEAD  hr/leave-certification/{leaveId} ............ hr.leave_certification › HrController@showLeaveCertification
+  GET|HEAD  hr/leave-request ................................... hr.make_leave_request › HrController@makeLeaveRequest
+  POST      hr/leaves/{id}/cancel .............................................. hr.leave_cancel › HrController@cancel
+  POST      hr/leaves/{id}/restore ........................................... hr.leave_restore › HrController@restore
+  DELETE    hr/my-CTO-requests/delete/{id} .................................... hr.cto_delete › HrController@deleteCTO
+  PUT       hr/my-CTO-requests/update/{id} .................................... hr.cto_update › HrController@updateCTO
+  GET|HEAD  hr/my-CTO-requests/{id} .................................. hr.my_cto_requests › HrController@myCtoRequests
+  GET|HEAD  hr/my-extend-leave-applications . hr.my_extend_leave_applications › HrController@myExtendLeaveApplications
+  GET|HEAD  hr/my-extend-leave-applications/{userId} ........................... HrController@getUserLeaveApplications
+  GET|HEAD  hr/my-requests .................................................. hr.my_requests › HrController@myRequests
+  DELETE    hr/my-requests/delete/{id} .................................... hr.leave_delete › HrController@deleteLeave
+  GET|HEAD  hr/my-requests/edit/{id} .......................................... hr.leave_edit › HrController@editLeave
+  PUT       hr/my-requests/update/{id} .................................... hr.leave_update › HrController@updateLeave
+  GET|HEAD  hr/my-untimely-sick-leave-applications . hr.my_untimely_sick_applications › HrController@untimelySickLeave
+  GET|HEAD  hr/my-untimely-sick-leave-applications/{userId} ........ HrController@getUserUntimelySickLeaveApplications
+  POST      hr/overtime-request/store .............................. hr_overtime_request.store › HrController@storeCTO
+  GET|HEAD  hr/overtime-requests ................................ hr.overtime_requests › HrController@overtimeRequests
+  GET|HEAD  hr/password-edit ................... hr.profile.partials.update-password-form › HrController@password_edit
+  GET|HEAD  hr/profile-edit .......... hr.profile.partials.update-profile-information-form › HrController@profile_edit
+  POST      hr/request-leave .............................................. hr-request.leave › HrController@storeLeave
+  GET|HEAD  hr/requests .......................................................... hr.requests › HrController@requests
+  PUT       hr/user/{id} ..................................................... hr.users.update › UserController@update
+  DELETE    hr/user/{id} ................................................... hr.users.destroy › UserController@destroy
+  GET|HEAD  hr/users ................................................................... hr.users › HrController@users
+  GET|HEAD  hr/users/modal ................................................. hr.users.modal › HrController@showHrModal
+  POST      hr/users/store ..................................................... hr.users.store › UserController@store
+  GET|HEAD  leaderboard ........................................ employee.leaderboard › EmployeeController@leaderboard
+  GET|HEAD  leave-calendar .......................................... leave.calendar › EmployeeController@showCalendar
+  GET|HEAD  leave-report/{id} ........................................ leave.report › HrController@generateLeaveReport
+  GET|HEAD  leave/details/{id} ............................................. hr.leave_details › HrController@showLeave
+  GET|HEAD  leave/view/{id} ............................................... leave.viewPdf › EmployeeController@viewPdf
+  POST      leave/{leave}/admin-review ................................... leave.admin-review › AdminController@review
+  POST      leave/{leave}/review .................................................. leave.review › HrController@review
+  POST      leaves/{id}/cancel ..................................... employee.leave_cancel › EmployeeController@cancel
+  POST      leaves/{id}/restore .................................. employee.leave_restore › EmployeeController@restore
+  GET|HEAD  lms-cto/dashboard ........................................ lms_cto.dashboard › EmployeeController@indexLMS
+  GET|HEAD  lms-profile .......................................... employee.profile.index › EmployeeController@profile
+  PATCH     lms-profile/update-email .......................... employee-email.update › EmployeeController@updateEmail
+  PATCH     lms-profile/update-profile .................... employee-profile.update › EmployeeController@updateProfile
+  GET|HEAD  login ................................................. login › Auth\AuthenticatedSessionController@create
+  POST      login .......................................................... Auth\AuthenticatedSessionController@store
+  POST      logout .............................................. logout › Auth\AuthenticatedSessionController@destroy
+  GET|HEAD  make-request ...................................... employee.make_request › EmployeeController@makeRequest
+  GET|HEAD  my-requests ..................................... employee.leave_request › EmployeeController@showRequests
+  DELETE    my-requests-overtime/delete/{id} .......... cto.overtime_delete › OvertimeRequestController@deleteOvertime
+  PUT       my-requests-overtime/update/{id} .......... cto.overtime_update › OvertimeRequestController@updateOvertime
+  DELETE    my-requests/delete/{id} ........................... employee.leave_delete › EmployeeController@deleteLeave
+  GET|HEAD  my-requests/edit/{id} ................................. employee.leave_edit › EmployeeController@editLeave
+  PUT       my-requests/update/{id} ........................... employee.leave_update › EmployeeController@updateLeave
+  DELETE    notifications/admin-delete-all ................. admin.notifications.deleteAll › AdminController@deleteAll
+  DELETE    notifications/admin-delete/{id} ...................... admin.notifications.delete › AdminController@delete
+  POST      notifications/admin-mark-as-read ............. admin.notifications.markAsRead › AdminController@markAsRead
+  DELETE    notifications/delete-all .......................... notifications.deleteAll › EmployeeController@deleteAll
+  DELETE    notifications/delete/{id} ............................... notifications.delete › EmployeeController@delete
+  DELETE    notifications/hr-delete-all .......................... hr.notifications.deleteAll › HrController@deleteAll
+  DELETE    notifications/hr-delete/{id} ............................... hr.notifications.delete › HrController@delete
+  POST      notifications/hr-mark-as-read ...................... hr.notifications.markAsRead › HrController@markAsRead
+  POST      notifications/mark-as-read ...................... notifications.markAsRead › EmployeeController@markAsRead
+  DELETE    notifications/supervisor-delete-all .. supervisor.notifications.deleteAll › SupervisorController@deleteAll
+  DELETE    notifications/supervisor-delete/{id} ....... supervisor.notifications.delete › SupervisorController@delete
+  POST      notifications/supervisor-mark-as-read supervisor.notifications.markAsRead › SupervisorController@markAsRe…
+  GET|HEAD  overtime-list ......................................... cto.overtime_list › OvertimeRequestController@list
+  GET|HEAD  overtime-request .................................. cto.overtime_request › OvertimeRequestController@index
+  POST      overtime-request/store .......................... overtime_request.store › OvertimeRequestController@store
+  GET|HEAD  overtime/details/{id} .................................... hr.overtime_details › HrController@showOvertime
+  GET|HEAD  overtime/view/{id} .................................. overtime.viewPdf › OvertimeRequestController@viewPdf
+  PUT       overtime/{id}/approve ............................................ overtime.approve › HrController@approve
+  PUT       overtime/{id}/reject ............................................... overtime.reject › HrController@reject
+  PUT       password ................................................ password.update › Auth\PasswordController@update
+  GET|HEAD  password-edit .......... employee.profile.partials.update-password-form › EmployeeController@password_edit
+  PATCH     profile ........................................................ profile.update › ProfileController@update
+  DELETE    profile ...................................................... profile.destroy › ProfileController@destroy
+  GET|HEAD  profile-edit . employee.profile.partials.update-profile-information-form › EmployeeController@profile_edit
+  GET|HEAD  profile/edit ....................................................... profile.edit › ProfileController@edit
+  POST      profile/update-image ........................ profile.update-image › EmployeeController@updateProfileImage
+  GET|HEAD  register ................................................. register › Auth\RegisteredUserController@create
+  POST      register ............................................................. Auth\RegisteredUserController@store
+  POST      request-leave ................................................... request.leave › EmployeeController@store
+  POST      reset-password ......................................... password.store › Auth\NewPasswordController@store
+  GET|HEAD  reset-password/{token} ................................ password.reset › Auth\NewPasswordController@create
+  GET|HEAD  supervisor-cto/view/{id} ........................ supervisor.cto.viewPdf › SupervisorController@ctoviewPdf
+  GET|HEAD  supervisor-leave/view/{id} ....................... supervisor.leave.viewPdf › SupervisorController@viewPdf
+  GET|HEAD  supervisor-profile ............................... supervisor.profile.index › SupervisorController@profile
+  PATCH     supervisor-profile/update-email ............... supervisor-email.update › SupervisorController@updateEmail
+  PATCH     supervisor-profile/update-profile ......... supervisor-profile.update › SupervisorController@updateProfile
+  GET|HEAD  supervisor/dashboard ................................... supervisor.dashboard › SupervisorController@index
+  GET|HEAD  supervisor/employees .................................. supervisor.on_leave › SupervisorController@onLeave
+  GET|HEAD  supervisor/holidays ........................... supervisor.holiday.calendar › SupervisorController@holiday
+  GET|HEAD  supervisor/leaderboard ......................... supervisor.leaderboard › SupervisorController@leaderboard
+  GET|HEAD  supervisor/my-untimely-sick-leave-applications supervisor.my_untimely_sick_applications › SupervisorContr…
+  GET|HEAD  supervisor/my-untimely-sick-leave-applications/{userId} SupervisorController@getUserUntimelySickLeaveAppl…
+  GET|HEAD  supervisor/password-edit supervisor.profile.partials.update-password-form › SupervisorController@password…
+  GET|HEAD  supervisor/profile-edit supervisor.profile.partials.update-profile-information-form › SupervisorControlle…
+  POST      supervisor/reject/{leave} ................................ supervisor.reject › SupervisorController@reject
+  GET|HEAD  supervisor/requests .................................. supervisor.requests › SupervisorController@requests
+  GET|HEAD  supervisor/untimely-leave-applications supervisor.untimely-leave-applications › SupervisorController@myUn…
+  GET|HEAD  supervisor/untimely-leave-applications/{userId} ............ SupervisorController@getUserLeaveApplications
+  GET|HEAD  supervisor/users/modal ................. supervisor.users.modal › SupervisorController@showSupervisorModal
+  POST      swap-roles ......................................................... swap.roles › UserController@swapRoles
+  POST      update-officer ......................................... update.officer › EmployeeController@updateOfficer
+  GET|HEAD  users/modal .............................................. users.modal › EmployeeController@showUsersModal
+  GET|HEAD  verify-email ................................ verification.notice › Auth\EmailVerificationPromptController
+  GET|HEAD  verify-email/{id}/{hash} ................................ verification.verify › Auth\VerifyEmailController
+
+                                                                                                  Showing [197] routes
+

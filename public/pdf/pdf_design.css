@@ -1,0 +1,377 @@
+    * {
+        font-family: Arial, Helvetica, sans-serif;
+    }
+    .text-header {
+        margin-top: -15px;
+
+    }
+    .capitalize {
+        text-transform: uppercase;
+        text-decoration: underline;
+    }
+    .uppertext {
+        font-size: 10px;
+        font-weight: bold;
+        margin-top: -15px;
+        padding-bottom: 10px;
+    }
+    .uppertext2 {
+        font-size: 10px;
+        font-weight: bold;
+        margin-top: -50px;
+        text-align: right;
+        margin-right: 60px;
+    }
+    .uppertext3 {
+        font-size: 10px;
+        font-weight: bold;
+        margin-left: 550px;
+        text-align: center;
+        border: 1px solid rgb(174, 174, 174);
+        padding: 5px;
+        width: 130px;
+    }
+    .header-text {
+        font-size: 12px;
+        margin-top: -100px;
+        text-align: center;
+    }
+    .header-image {
+        margin-top: -15px;
+        margin-left: 50px;
+    }
+    .republic {
+        margin-top: -5px;
+    }
+    .dilg-title {
+        margin-top: -5px;
+        font-size: 11px;
+        font-weight: bold;
+    }
+    .region {
+        margin-top: -5px;
+    }
+    .last-header {
+        font-size: 15px;
+        font-weight: bold;
+        text-align: center;
+        margin-top: -5px;
+        margin-bottom: 5px;
+    }
+    .overall-body {
+        border: 1px solid black;
+    }
+    .head-body {
+        font-size: 12px;
+        border-bottom: none;
+    }
+    .first {
+        margin-left: 5px;
+        margin-top: 0px;
+    }
+    .second {
+        margin-top: -26px;
+        margin-left: 200px;
+    }
+    .third {
+        margin-top: -30px;
+        margin-left: 390px;
+    }
+    .fourth {
+        margin-top: -30px;
+        margin-left: 550px;
+    }
+    .input-first {
+        margin-top: -5px;
+        margin-left: 5px;
+    }
+    .input-second {
+        margin-top: -30px;
+        margin-left: 200px;
+    }
+    .input-third {
+        margin-top: -30px;
+        margin-left: 390px;
+    }
+    .input-fourth {
+        margin-top: -30px;
+        margin-left: 553px;
+    }
+    .image-display {
+        margin-left: 120px;
+    }
+    .head-middle-body {
+        border: 1px solid black;
+        font-size: 12px;
+        border-bottom: none;
+        margin-top: -10px;
+        padding-bottom: 5px;
+        border-left: none;
+        border-right: none;
+    }
+    .first2 {
+        margin-left: 5px;
+        margin-top: 7px;
+    }
+    .second2 {
+        margin-top: -26px;
+        margin-left: 250px;
+    }
+    .third2 {
+        margin-top: -26px;
+        margin-left: 405px;
+    }
+    .underline {
+        text-decoration: underline;
+    }
+    .middle-body {
+        border: 1px solid black;
+        border-top: 2px solid black;
+        margin-top: -11px;
+    }
+    .first3 {
+        text-align: center;
+        padding: 1;
+        margin: 0;
+        font-weight: bold;
+        font-size: 13px;
+    }
+    .new-class2 {
+        border: 1px solid black;
+        border-right: none;
+        border-left: none;
+    }
+    .middle-part {
+        font-size: 12px;
+        width: 55%;
+    }
+    .checkbox {
+        border: 2px solid black;
+        margin-left: 5px;
+        margin-right: 8px;
+    }
+    .leave-info {
+        margin-top: 2px;
+        margin-left: 5px;
+        font-size: 12px;
+    }
+    .info {
+        font-size: 11px;
+    }
+    .info2 {
+        margin-top: -7px;
+        font-size: 11px;
+    }
+    .info-1 {
+        font-size: 9px;
+    }
+    .additional-detail {
+        font-size: 9px;
+        margin-right: 2px;
+    }
+    .info-2 {
+        font-size: 8px;
+    }
+    .info-3 {
+        font-size: 7px;
+    }
+    .info3 {
+        margin-top: -5px;
+        font-size: 11px;
+    }
+    .other-option {
+        margin-top: 20px;
+        margin-left: 5px;
+    }
+    .other-opt {
+        margin-top: -30px;
+        margin-left: 55px;
+    }
+    .middle-part2 {
+        font-size: 12px;
+        margin-top: -390px;
+        margin-left: 388px;
+        border-left: 1px solid black;
+        width: 313px;
+    }
+    .leave-info2 {
+        margin-top: 2px;
+        padding-left: 3px;
+        font-size: 12px;
+    }
+    .right-side {
+        font-style: italic;
+        font-size: 11px;
+        margin-left: 5px;
+    }
+    .info-new {
+        font-size: 9px;
+        padding-left: 25px;
+    }
+    .right-side2 {
+        font-style: italic;
+        margin-top: 26px;
+        font-size: 11px;
+        margin-left: 5px;
+    }
+    .bottom-part {
+        font-size: 12px;
+        width: 55%;
+        padding-bottom: 1px;
+        border: 1px solid black;
+        border-top: none;
+        border-left: none;
+        border-right: none;
+    }
+    .fill-in {
+        margin-top: 0px;
+        margin-left: 25px;
+    }
+    .fill-in-2 {
+        margin-top: 0px;
+        margin-left: 25px;
+        padding-bottom: 5px;
+    }
+    .inclusive {
+        margin-top: -10px;
+        margin-left: 25px;
+    }
+    .sign {
+        margin-top: -15px;
+        margin-left: 25px;
+        text-align: center;
+    }
+    .fill-in2 {
+        margin-left: 50px;
+    }
+    .bottom-part2 {
+        border: 2px solid black;
+    }
+    .last-part {
+        font-size: 12px;
+        width: 55%;
+    }
+    .last-part-info {
+        margin-top: -10px;
+        margin-left: 15px;
+    }
+    .last-table {
+        width: 310px;
+        margin-left: 38px;
+        padding-top: 15px;
+    }
+    .last-sign {
+        margin-top: 0px;
+        text-transform: uppercase;
+        font-weight: bold;
+        text-align: center;
+    }
+    .text-last {
+        margin-top: -13px;
+        text-align: center;
+    }
+    .last-part3 {
+        font-size: 12px;
+        margin-top: -351px;
+        margin-left: 388px;
+        width: 313px;
+        border: 1px solid black;
+        border-right: none;
+        border-top: none;
+        border-bottom: none;
+    }
+    .last-line {
+        margin-left: 27px;
+    }
+    .last-sign2 {
+        margin-top: 24px;
+        text-transform: uppercase;
+        font-weight: bold;
+        text-align: center;
+    }
+    .final-part {
+        font-size: 12px;
+        border-top: 1px solid black;
+    }
+    .final-disapproval {
+        margin-top: -26px;
+        margin-left: 390px;
+    }
+    .final-list {
+        margin-top: 0px;
+        margin-left: 3px;
+    }
+    .list01 {
+        margin-top: -10px;
+    }
+    .final-list2 {
+        margin-top: -50px;
+        margin-left: 410px;
+    }
+    .final-sign {
+        margin-top: 25px;
+        text-transform: uppercase;
+        font-weight: bold;
+        text-align: center;
+    }
+    .commutation-part {
+        margin-top: 2px;
+        padding-left: 3px;
+        font-size: 12px;
+    }
+    .commutation-checkbox {
+        display: inline-block;
+        width: 18px;
+        height: 10px;
+        border: 2px solid black;
+        margin-left: 5px;
+        margin-right: 8px;
+    }
+    .leave-type {
+        display: inline-block;
+        width: 18px;
+        height: 10px;
+        border: 2px solid black;
+        margin-left: 5px;
+        margin-right: 4px;
+    }
+    .study-leave {
+        display: inline-block;
+        width: 18px;
+        height: 10px;
+        border: 2px solid black;
+        margin-left: 5px;
+        margin-right: 4px;
+    }
+    .info2-study {
+        margin-top: -9px;
+        font-size: 11px;
+    }
+    .last-table {
+        width: 400px;
+        margin: 20px auto;
+        padding-top: 15px;
+    }
+
+    table {
+        width: 70%;
+        margin-top: -25px;
+        margin-left: 50px;
+        font-size: 10px;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 5px;
+        text-align: start;
+        border: 1px solid black;
+    }
+
+    th {
+        background-color: #f2f2f2;
+        font-weight: bold;
+    }
+    .disapproval-reason {
+        margin-top: -8px;
+        font-size: 11px;
+    }
