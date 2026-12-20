@@ -33,17 +33,15 @@
                         <p>Signature </p>
                         <div class="info2">
 
-                            @php($signatureFile = \App\Support\PrivateFiles::absolutePath($overtime->signature))
                             <p class="fill-in2">
-                                @if ($signatureFile)
-                                    <div class="image-display">
-                                        <img src="{{ $signatureFile }}" alt="Signature"
-                                            style="width: 90px; height: 50px; margin-top: -12px; margin-left: 10px;">
-                                    </div>
-                                @else
-                                    ___________________________________
-                                @endif
-                            </p>
+                    @if ($overtime->signature && \Illuminate\Support\Facades\Storage::disk('local')->exists($overtime->signature))
+                        <div class="image-display">
+                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('local')->path($overtime->signature) }}" alt="Signature" style="width: 120px; height: 80px; margin-top: -70px;">
+                        </div>
+                    @else
+                        ______________________________
+                    @endif
+                </p>
 
                         </div>
                         <p class="position">Position </p>

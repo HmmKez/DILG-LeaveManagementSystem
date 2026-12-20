@@ -16,8 +16,9 @@
                                     Duration: <span class="text-green-500" x-text="leave.duration + ' day(s)'"></span>
                                 </p>
                                 <p class="text-xs text-gray-500">
-                                    From: <span x-text="leave.start"></span> <br> 
-                                    To: <span x-text="leave.end"></span>
+                                    <span x-show="leave.approved_dates" x-text="leave.approved_dates ? leave.approved_dates.join(', ') : ''"></span>
+                                    <span x-show="!leave.approved_dates">From: <span x-text="leave.start"></span> <br>
+                                    To: <span x-text="leave.end"></span></span>
                                 </p>
             
                                 <!-- Status Badge -->

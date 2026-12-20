@@ -1,15 +1,6 @@
 <?php
 
 namespace App\Http\Controllers;
-
-use App\Exceptions\LeaveActionException;
-
-use App\Services\LeaveRequestService;
-use App\Services\LeaveDayCounter;
-
-use App\Http\Controllers\Concerns\ManagesOwnCtoRequests;
-use App\Http\Controllers\Concerns\ManagesOwnLeaveRequests;
-use App\Support\PrivateFiles;
 use App\Models\Holiday;
 use App\Models\YearlyHoliday;
 use App\Services\YearlyHolidayService;
@@ -34,13 +25,6 @@ use Illuminate\View\View;
 
 class EmployeeController extends Controller
 {
-    use ManagesOwnLeaveRequests, ManagesOwnCtoRequests;
-
-    protected function viewPrefix(): string
-    {
-        return 'employee';
-    }
-
     public function indexLMS(Request $request) {
         $month = $request->query('month', now()->month);
         $today = now()->toDateString();
@@ -53,7 +37,7 @@ class EmployeeController extends Controller
                             ->where('status', 'approved')
                             ->where('end_date', '>=', $today)
                             ->with('user')
-                            ->get();
+                            ->get()->filter(fn (Leave $leave) => !$leave->hasPartialDateReview() || collect($leave->approvedDates())->contains(fn ($date) => $date >= $today));
 
 
         $monthPadded = str_pad($month, 2, '0', STR_PAD_LEFT);
@@ -77,8 +61,7 @@ class EmployeeController extends Controller
 
         $employees->each(function ($employee) {
             $employee->total_absences = $employee->leaves->sum(function ($leave) {
-                return \Carbon\Carbon::parse($leave->start_date)
-                        ->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1;
+                return $leave->absenceDays();
             });
         });
         $employees = $employees->sortBy('total_absences')->take(10)->values();
@@ -96,8 +79,7 @@ class EmployeeController extends Controller
 
         $employees->each(function ($employee) {
             $employee->total_absences = $employee->leaves->sum(function ($leave) {
-                return \Carbon\Carbon::parse($leave->start_date)
-                        ->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1;
+                return $leave->absenceDays();
             });
         });
 
@@ -121,23 +103,7 @@ class EmployeeController extends Controller
     }
 
 
-    private function isDocumentRequired(Request  $request){
-        if($request->start_date < now() && $request->days_applied > 5){
-            return true;
-        }
-
-        if($request->start_date > now()){
-            return true;
-        }
-
-        if($request->days_applied > 5){
-            return true;
-        }
-
-        return false;
-    }
-
-    public function store(Request $request, YearlyHolidayService $yearlyHolidayService, LeaveRequestService $service, LeaveDayCounter $counter)
+    public function store(Request $request, YearlyHolidayService $yearlyHolidayService)
 {
 
     $leaveValidationRules = [];
@@ -156,7 +122,7 @@ class EmployeeController extends Controller
             $leaveValidationRules = [
                 'in_hospital_details' => 'required_without:out_patient_details|string|nullable',
                 'out_patient_details' => 'required_without:in_hospital_details|string|nullable',
-                'leave_files' => $this->isDocumentRequired($request) ? 'required|array' : 'array',
+                'leave_files' => 'nullable|array',
                 'leave_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:1048'
 
             ];
@@ -177,15 +143,13 @@ class EmployeeController extends Controller
             break;
         case 'Wellness Leave':
 
-            $leaveValidationRules = [
-                'days_applied' => $request->boolean('half_day') ? 'required|numeric|in:0.5' : 'required|integer|min:1|max:3',
-            ];
+            $leaveValidationRules = [];
 
             if ($request->wellness_leave_type === 'sick') {
                 $leaveValidationRules = array_merge($leaveValidationRules, [
                     'in_hospital_details' => 'required_without:out_patient_details|string|nullable',
                     'out_patient_details' => 'required_without:in_hospital_details|string|nullable',
-                    'leave_files' => $this->isDocumentRequired($request) ? 'required|array' : 'array',
+                    'leave_files' => 'nullable|array',
                     'leave_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:1048',
                 ]);
             }
@@ -208,13 +172,6 @@ class EmployeeController extends Controller
         'Maternity Leave' => 0,
         'Paternity Leave' => 0,
         'Mandatory Leave' => 0,
-    ];
-
-    $inclusiveLeaveTypes = [
-        'Maternity Leave',
-        'Study Leave',
-        'Rehabilitation Privilege',
-        'Special Leave Benefits for Women Leave'
     ];
 
     $isViolatesPriorDays = false;
@@ -241,275 +198,348 @@ class EmployeeController extends Controller
         'end_date' => 'required|date|after_or_equal:start_date',
         'reason' => 'nullable|string',
         'leave_files.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
-        'half_day' => 'sometimes|boolean',
-        'days_applied' => $request->boolean('half_day') ? 'required|numeric|in:0.5' : 'required|integer|min:1',
+        'four_day_workweek' => 'required|boolean',
         'signature' => auth()->user()->signature_path ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120' : 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
         'commutation' => 'required|boolean',
         'leave_details' => 'nullable|array',
         'abroad_details' => 'nullable|string',
     ], $leaveValidationRules));
 
-
-
-    $user = Auth::user();
-    $startDate = Carbon::parse($request->start_date);
-    $endDate = Carbon::parse($request->end_date);
-    $daysBetween = $endDate->diffInDays(now());
-
-
-
-    $requiredDocs = [
-        'Maternity Leave' => 'Proof of Pregnancy (Ultrasound, Doctor’s Certificate)',
-        'Paternity Leave' => 'Proof of Child Delivery (Birth Certificate, Medical Certificate, Marriage Contract)'
-    ];
-
-    $requiresDocs = in_array($request->leave_type, ['Maternity Leave', 'Paternity Leave']);
-
-    if ($requiresDocs && !$request->hasFile('leave_files')) {
-        return redirect()->back()->withErrors([
-            'leave_files' => "For {$request->leave_type}, please upload the required documents: " . $requiredDocs[$request->leave_type]
-        ]);
+    $startDate = Carbon::parse($request->start_date)->startOfDay();
+    $endDate = Carbon::parse($request->end_date)->startOfDay();
+    $requestedDates = $yearlyHolidayService->leaveDates($startDate, $endDate, $request->leave_type);
+    $daysApplied = count($requestedDates);
+    if ($daysApplied < 1 || ($request->leave_type === 'Wellness Leave' && $daysApplied > 3)) {
+        throw ValidationException::withMessages(['days_applied' => 'Invalid number of leave days.']);
     }
 
-
-
-    if ($request->boolean('half_day')) {
-        $daysApplied = $counter->halfDay($request->leave_type, $startDate, $endDate);
-    } elseif (in_array($request->leave_type, $inclusiveLeaveTypes)) {
-        $daysApplied = $startDate->diffInDays($endDate) + 1;
-
-        // ADDING 0.25 TO SOME LEAVE APPLICATIONS
-        // if (in_array($request->leave_type, ['Sick Leave', 'Vacation Leave', 'Mandatory Leave'])){
-        //     $temp = $daysApplied * 0.25;
-        //     $daysApplied = $temp + $daysApplied;
-        // }
-        //-----------------------------------
-
-
-
-    } else {
-        $daysApplied = 0;
-        $currentDate = $startDate->copy();
-        $holidays = $yearlyHolidayService->getHolidaysBetweenDates($startDate, $endDate);
-
-        while ($currentDate->lte($endDate)) {
-            if (!$currentDate->isWeekend() && !in_array($currentDate->format('Y-m-d'), $holidays)) {
-                $daysApplied++;
-            }
-            $currentDate->addDay();
-        }
-
-        if ($daysApplied === 0) {
-            $isValidStartDate = !$startDate->isWeekend() && !$yearlyHolidayService->isHoliday($startDate);
-
-            if ($isValidStartDate) {
-                $daysApplied = 1;
-                // ADDING 0.25 TO SOME LEAVE APPLICATIONS
-                // if (in_array($request->leave_type, ['Sick Leave', 'Vacation Leave', 'Mandatory Leave'])){
-                //     $temp = $daysApplied * 0.25;
-                //     $daysApplied = $temp + $daysApplied;
-                // }
-                //-----------------------------------
-            } else {
-                return redirect()->back()->withErrors([
-                    'start_date' => 'Your selected dates only include weekends/holidays which are not counted for this leave type.'
-                ]);
-            }
-        }
-
-        // ADDING 0.25 TO SOME LEAVE APPLICATIONS
-        // if (in_array($request->leave_type, ['Sick Leave', 'Vacation Leave', 'Mandatory Leave'])){
-        //     $temp = $daysApplied * 0.25;
-        //     $daysApplied = $temp + $daysApplied;
-        // }
-        //-----------------------------------
+    $medicalLeave = $request->leave_type === 'Sick Leave'
+        || ($request->leave_type === 'Wellness Leave' && $request->wellness_leave_type === 'sick');
+    $requiresDocuments = in_array($request->leave_type, ['Maternity Leave', 'Paternity Leave'])
+        || ($medicalLeave && ($startDate->gt(now()->startOfDay()) || $daysApplied > 5));
+    if ($requiresDocuments && !$request->hasFile('leave_files')) {
+        throw ValidationException::withMessages(['leave_files' => 'Please upload the required supporting documents for this leave request.']);
     }
 
-    $leaveFiles = [];
-    if ($request->hasFile('leave_files')) {
-        foreach ($request->file('leave_files') as $file) {
-            $path = PrivateFiles::store($file, 'leave_files');
-            $leaveFiles[] = $path;
-        }
-    }
-
-    $leaveDetails = [];
-
-
-
-    if ($request->leave_type === 'Vacation Leave') {
-
-        if ($request->filled('within_philippines')) {
-            $leaveDetails['Within the Philippines'] = $request->within_philippines;
-        }
-        if ($request->filled('abroad_details')) {
-            $leaveDetails['Abroad'] = $request->abroad_details;
-        }
-
-
-
-
-    }
-
-
-
-
-
-    if ( $request->leave_type === 'Special Privilege Leave') {
-
-        if ($request->filled('within_philippines')) {
-            $leaveDetails['Within the Philippines'] = $request->within_philippines;
-        }
-        if ($request->filled('abroad_details')) {
-            $leaveDetails['Abroad'] = $request->abroad_details;
-        }
-
-
-
-
-    }
-
-
-
-    if ($request->leave_type === 'Sick Leave') {
-        if ($request->has('in_hospital')) {
-            $leaveDetails['In Hospital'] = $request->input('in_hospital_details', 'Yes');
-        }
-        if ($request->has('out_patient')) {
-            $leaveDetails['Out Patient'] = $request->input('out_patient_details', 'Yes');
-        }
-
-
-    }
-
-    // WELLNESS
-    if($request->leave_type === 'Wellness Leave'){
-
-        if($request->wellness_leave_type === 'vacation'){
-            if ($request->filled('within_philippines')) {
-            $leaveDetails['Within the Philippines'] = $request->within_philippines;
-            }
-            if ($request->filled('abroad_details')) {
-                $leaveDetails['Abroad'] = $request->abroad_details;
-            }
-        }
-
-        if($request->wellness_leave_type === 'sick'){
-            if ($request->has('in_hospital')) {
-            $leaveDetails['In Hospital'] = $request->input('in_hospital_details', 'Yes');
-            }
-            if ($request->has('out_patient')) {
-                $leaveDetails['Out Patient'] = $request->input('out_patient_details', 'Yes');
-            }
-        }
-
-    }
-
-    if ($request->leave_type === 'Study Leave') {
-        if ($request->has('completion_masters')) {
-            $leaveDetails[] = 'Completion of Master\'s Degree';
-        }
-        if ($request->has('bar_review')) {
-            $leaveDetails[] = 'BAR Review';
-        }
-    }
-
-    if ($request->leave_type === 'Other Purposes') {
-        if ($request->has('monetization')) {
-            $leaveDetails[] = 'Monetization of Leave Credits';
-        }
-        if ($request->has('terminal_leave')) {
-            $leaveDetails[] = 'Terminal Leave';
-        }
-    }
-
-    if ($request->leave_type === 'Others') {
-        if ($request->filled('others_details')) {
-            $leaveDetails[] = 'Other Details';
-            $leaveDetails[] = $request->others_details;
-        }
-    }
-
-
-    // if ($request->leave_type === 'Mandatory Leave') {
-    //     $currentYear = Carbon::now()->year;
-
-    //     $mandatoryLeaveUsed = Leave::where('user_id', $user->id)
-    //         ->where('leave_type', 'Mandatory Leave')
-    //         ->whereYear('start_date', $currentYear)
-    //         ->whereIn('status', ['approved'])
-    //         ->sum('days_applied');
-
-    //     $remainingMandatoryLeave = 5 - $mandatoryLeaveUsed;
-
-    //     if ($daysApplied > $remainingMandatoryLeave) {
-    //         return redirect()->back()->withErrors(['end_date' => 'You have exceeded the 5-day Mandatory Leave for the year.']);
-    //     }
-
-
-    //     $user->vacation_leave_balance = $user->vacation_leave_balance - $daysApplied;
-    //     $user->save();
-
-    // }
-
-
-
-    $newSignature = $request->hasFile('signature') ? PrivateFiles::store($request->file('signature'), 'signatures') : null;
-
-    $violations = [];
-    if ($isViolatesPriorDays) {
-        $violations[] = [];
-    }
-    if ($request->leave_type === 'Sick Leave' && $daysBetween >= 7 && $startDate < now()) {
-        $violations[] = ['violation_type' => 'sick_leave'];
-    }
-
+    $uploadedPaths = [];
     try {
-        $service->file($user, [
-            'leave_type' => $request->leave_type,
-            'leave_details' => json_encode($leaveDetails),
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'salary_file' => $request->salary_file,
-            'days_applied' => $daysApplied,
-            'commutation' => $request->commutation,
-            'date_filing' => now(),
-            'reason' => $request->reason,
-            'signature' => $newSignature,
-            'leave_files' => json_encode($leaveFiles),
-            'status' => 'pending',
-        ], $violations);
-    } catch (LeaveActionException $e) {
-        foreach ($leaveFiles as $path) {
-            PrivateFiles::delete($path);
-        }
-        PrivateFiles::delete($newSignature);
-        return back()->withInput()->withErrors(['end_date' => $e->getMessage()]);
+        DB::transaction(function () use ($request, $daysApplied, $requestedDates, $startDate, $endDate, $isViolatesPriorDays, &$uploadedPaths) {
+            $user = User::lockForUpdate()->findOrFail(auth()->id());
+            $leave = new Leave([
+                'user_id' => $user->id,
+                'leave_type' => $request->leave_type,
+                'leave_details' => json_encode($this->leaveDetails($request)),
+                'start_date' => $request->start_date,
+                'end_date' => $request->end_date,
+                'salary_file' => $request->salary_file,
+                'days_applied' => $daysApplied,
+                'requested_dates' => $requestedDates,
+                'four_day_workweek' => $request->boolean('four_day_workweek'),
+                'commutation' => $request->commutation,
+                'date_filing' => now(),
+                'reason' => $request->reason,
+                'status' => 'pending',
+                'vacation_balance_before' => $user->vacation_leave_balance,
+                'sick_balance_before' => $user->sick_leave_balance,
+            ]);
+
+            $this->validateLeaveEntitlement($user, $leave);
+            $this->deductLeaveBalance($user, $leave);
+
+            $leaveFiles = [];
+            foreach ($request->file('leave_files', []) as $file) {
+                $path = $file->store('leave_files', 'local');
+                if ($path === false) {
+                    throw ValidationException::withMessages(['leave_files' => 'Unable to store the attachment.']);
+                }
+                $leaveFiles[] = $path;
+                $uploadedPaths[] = $path;
+            }
+
+            $signaturePath = $user->signature_path;
+            if ($request->hasFile('signature')) {
+                $signaturePath = $request->file('signature')->store('signatures', 'local');
+                if ($signaturePath === false) {
+                    throw ValidationException::withMessages(['signature' => 'Unable to store the signature.']);
+                }
+                $uploadedPaths[] = $signaturePath;
+                $user->update(['signature_path' => $signaturePath]);
+            }
+
+            $leave->signature = $signaturePath;
+            $leave->leave_files = json_encode($leaveFiles);
+            $leave->save();
+
+            if ($isViolatesPriorDays) {
+                $leave->violations()->create(['user_id' => $user->id]);
+            }
+            if ($request->leave_type === 'Sick Leave' && $endDate->diffInDays(now()) >= 7 && $startDate < now()) {
+                $leave->violations()->create(['user_id' => $user->id, 'violation_type' => 'sick_leave']);
+            }
+        });
+    } catch (\Throwable $exception) {
+        Storage::disk('local')->delete($uploadedPaths);
+        throw $exception;
     }
 
     notify()->success('Leave request submitted successfully! It is now pending approval.');
     return redirect()->back();
 }
 
+    public function estimateLeaveDays(Request $request, YearlyHolidayService $yearlyHolidayService)
+    {
+        $request->validate([
+            'start_date' => 'required|date_format:Y-m-d',
+            'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'leave_type' => 'required|string',
+        ]);
+
+        $days = $yearlyHolidayService->countLeaveDays(
+            Carbon::parse($request->start_date),
+            Carbon::parse($request->end_date),
+            $request->leave_type
+        );
+
+        $deductsBalance = Leave::balanceColumnsFor($request->leave_type) !== [];
+        return response()->json([
+            'days_applied' => $days,
+            'standard_deduction' => $deductsBalance ? Leave::creditDaysFor($days, false) : 0,
+            'four_day_deduction' => $deductsBalance ? Leave::creditDaysFor($days, true) : 0,
+        ]);
+    }
+
+    private function leaveDetails(Request $request): array
+    {
+        $details = [];
+        $type = $request->leave_type;
+        if (in_array($type, ['Vacation Leave', 'Special Privilege Leave'])
+            || ($type === 'Wellness Leave' && $request->wellness_leave_type === 'vacation')) {
+            if ($request->filled('within_philippines')) {
+                $details['Within the Philippines'] = $request->within_philippines;
+            }
+            if ($request->filled('abroad_details')) {
+                $details['Abroad'] = $request->abroad_details;
+            }
+        }
+
+        if ($type === 'Sick Leave' || ($type === 'Wellness Leave' && $request->wellness_leave_type === 'sick')) {
+            if ($request->has('in_hospital') || $request->filled('in_hospital_details')) {
+                $details['In Hospital'] = $request->input('in_hospital_details') ?? 'Yes';
+            }
+            if ($request->has('out_patient') || $request->filled('out_patient_details')) {
+                $details['Out Patient'] = $request->input('out_patient_details') ?? 'Yes';
+            }
+        }
+
+        if ($type === 'Study Leave') {
+            if ($request->has('completion_masters')) {
+                $details[] = "Completion of Master's Degree";
+            }
+            if ($request->has('bar_review')) {
+                $details[] = 'BAR Review';
+            }
+        }
+        if ($type === 'Other Purposes') {
+            if ($request->has('monetization')) {
+                $details[] = 'Monetization of Leave Credits';
+            }
+            if ($request->has('terminal_leave')) {
+                $details[] = 'Terminal Leave';
+            }
+        }
+        if ($type === 'Others' && $request->filled('others_details')) {
+            $details[] = 'Other Details';
+            $details[] = $request->others_details;
+        }
+
+        return $details;
+    }
+
+    private function validateLeaveEntitlement(User $user, Leave $leave): void
+    {
+        if (Leave::balanceColumnsFor($leave->leave_type) !== []) {
+            return;
+        }
+
+        $available = match ($leave->leave_type) {
+            'Maternity Leave' => $user->maternity_leave,
+            'Paternity Leave' => $user->paternity_leave,
+            'Solo Parent Leave' => $user->solo_parent_leave,
+            'Study Leave' => $user->study_leave,
+            '10-Day VAWC Leave' => $user->vawc_leave,
+            'Rehabilitation Privilege' => $user->rehabilitation_leave,
+            'Special Leave Benefits for Women Leave' => $user->special_leave_benefit,
+            'Special Emergency Leave' => $user->special_emergency_leave,
+            default => 0,
+        };
+
+        if ($available < $leave->days_applied) {
+            throw ValidationException::withMessages(['days_applied' => 'Insufficient leave balance.']);
+        }
+    }
+
+
+public function cancel(Leave $leave)
+{
+        DB::transaction(function () use ($leave) {
+            $leave = Leave::lockForUpdate()->findOrFail($leave->id);
+            $this->authorize('cancel', $leave);
+            $user = User::lockForUpdate()->findOrFail($leave->user_id);
+            $this->restoreLeaveBalance($user, $leave);
+            $leave->update(['status' => 'cancelled']);
+        });
+        return redirect()->back()->with('success', 'Leave request cancelled and held credits restored.');
+    }
+
+
+    public function cancelCTO(OvertimeRequest $cto)
+    {
+        DB::transaction(function () use ($cto) {
+            $cto = OvertimeRequest::lockForUpdate()->findOrFail($cto->id);
+            $this->authorize('cancel', $cto);
+            $user = User::lockForUpdate()->findOrFail($cto->user_id);
+            $this->restoreNewestCocLog($user, $cto->working_hours_applied);
+            $user->increment('overtime_balance', $cto->working_hours_applied);
+            $cto->update(['status' => 'cancelled']);
+        });
+        return redirect()->back()->with('success', 'CTO request cancelled and held COC hours restored.');
+    }
+
+
+    private function restoreNewestCocLog($user, int $totalHours): void
+    {
+        $cocLogs = $user->cocLogs()
+            ->where('consumed', '>', 0)
+            ->orderBy('expires_at', 'desc') // NEWEST first
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($cocLogs as $cocLog) {
+            if ($totalHours <= 0) {
+                break;
+            }
+
+            $restorable = $cocLog->consumed;
+
+            if ($restorable <= 0) {
+                continue;
+            }
+
+            if ($restorable >= $totalHours) {
+                // Can fully restore here
+                $cocLog->consumed -= $totalHours;
+                $cocLog->coc_earned += $totalHours;
+                $totalHours = 0;
+            } else {
+                // Restore everything and continue
+                $cocLog->coc_earned += $restorable;
+                $cocLog->consumed = 0;
+                $totalHours -= $restorable;
+            }
+
+            $cocLog->save();
+        }
+
+        if ($totalHours > 0) {
+            throw ValidationException::withMessages(['working_hours_applied' => 'Unable to fully restore COC balance. Please contact HR.']);
+        }
+    }
+
+
+public function restore(Leave $leave)
+{
+        $this->authorize('restore', $leave);
+        DB::transaction(function () use ($leave) {
+            $leave = Leave::lockForUpdate()->findOrFail($leave->id);
+            abort_unless($leave->status === 'cancelled', 403);
+            $user = User::lockForUpdate()->findOrFail($leave->user_id);
+            $this->deductLeaveBalance($user, $leave);
+            $leave->update(['status' => $leave->hr_status === 'approved' ? 'approved' : 'pending']);
+        });
+        return redirect()->back();
+    }
+
+
+public function restoreCTO(OvertimeRequest $cto)
+{
+        $this->authorize('restore', $cto);
+        DB::transaction(function () use ($cto) {
+            $cto = OvertimeRequest::lockForUpdate()->findOrFail($cto->id);
+            abort_unless($cto->status === 'cancelled', 403);
+            $user = User::lockForUpdate()->findOrFail($cto->user_id);
+            if ($user->overtime_balance < $cto->working_hours_applied) {
+                throw ValidationException::withMessages(['working_hours_applied' => 'Insufficient COC balance.']);
+            }
+            $this->deductOldestCocLog($user, $cto->working_hours_applied);
+            $user->decrement('overtime_balance', $cto->working_hours_applied);
+            $cto->update(['status' => $cto->hr_status === 'approved' ? 'approved' : 'pending']);
+        });
+        return redirect()->back();
+    }
 
 
 
-    
+private function deductOldestCocLog($user, int $totalHours): void
+    {
+        $cocLogs = $user->cocLogs()
+            ->where('is_expired', false)
+            ->where('coc_earned', '>', 0)
+            ->orderBy('expires_at', 'asc')
+            ->lockForUpdate()
+            ->get();
 
-    
+        foreach ($cocLogs as $cocLog) {
+            if ($totalHours <= 0) {
+                break;
+            }
 
+            $available = $cocLog->coc_earned;
 
+            if ($available <= 0) {
+                continue;
+            }
 
+            if ($available >= $totalHours) {
+                // Enough balance in this log
+                $cocLog->coc_earned -= $totalHours;
+                $cocLog->consumed += $totalHours;
+                $totalHours = 0;
+            } else {
+                // Not enough → consume everything
+                $cocLog->consumed += $available;
+                $cocLog->coc_earned = 0;
+                $totalHours -= $available;
+            }
 
+            $cocLog->save();
+        }
 
+        if ($totalHours > 0) {
+            throw new \Exception('Not enough COC balance to deduct.');
+        }
+    }
 
+public function restoreLeaveBalance($user, $leave)
+    {
+        $credits = $leave->creditDeduction();
+        foreach (Leave::balanceColumnsFor($leave->leave_type) as $column) {
+            $user->$column += $credits;
+        }
+        $user->save();
+    }
 
-
-
-
-
-
-
+    private function deductLeaveBalance($user, $leave)
+    {
+        $credits = $leave->creditDeduction();
+        $columns = Leave::balanceColumnsFor($leave->leave_type);
+        foreach ($columns as $column) {
+            if ($user->$column < $credits) {
+                throw ValidationException::withMessages(['days_applied' => 'Insufficient leave balance.']);
+            }
+            $user->$column -= $credits;
+        }
+        $user->save();
+    }
 
     public function showRequests() {
         $user = auth()->user();
@@ -532,13 +562,14 @@ class EmployeeController extends Controller
     public function profile() {
         $user = Auth::user();
         $gender = $user->gender;
+        $currentYear = date('Y');
 
 
         $usedMandatoryLeaveDays = Leave::where('user_id', $user->id)
             ->where('leave_type', 'Mandatory Leave')
-            ->where('mandatory_approval_year', now('Asia/Manila')->year)
+            ->whereYear('start_date', $currentYear)
             ->where('status', 'approved')
-            ->sum('days_applied');
+            ->get()->sum(fn (Leave $leave) => $leave->approvedDayCount());
 
         $mandatoryBalance = $user->mandatory_leave_balance;
         $mandatoryLeaveDays = 5;
@@ -604,7 +635,10 @@ class EmployeeController extends Controller
                 "start" => \Carbon\Carbon::parse($leave->start_date)->format('F j, Y'),
                 "end" => \Carbon\Carbon::parse($leave->end_date)->format('F j, Y'),
                 "status" => ucfirst($leave->status),
-                "duration" => (float) $leave->days_applied,
+                "duration" => $leave->absenceDays(),
+                "approved_dates" => $leave->status === 'approved' && $leave->hasPartialDateReview()
+                    ? array_map(fn ($date) => Carbon::parse($date)->format('F j, Y'), $leave->approvedDates())
+                    : null,
                 "profile_image" => $leave->user->profile_image ? asset('storage/profile_images/' . $leave->user->profile_image) : asset('images/default.png')
             ];
         }));
@@ -751,11 +785,150 @@ class EmployeeController extends Controller
     return $months;
 }
 
-    
+    public function editLeave(Leave $leave) {
+        $this->authorize('update', $leave);
+        abort_unless($leave->status === 'pending' && $leave->admin_status === 'pending' && $leave->hr_status === 'pending' && $leave->supervisor_status === 'pending', 403);
+        $id = $leave->id;
+        return view(auth()->user()->role . '.edit', compact('id', 'leave'));
+    }
 
-    
+    public function updateLeave(Request $request, Leave $leave, YearlyHolidayService $yearlyHolidayService)
+{
+    $this->authorize('update', $leave);
+    abort_unless($leave->status === 'pending' && $leave->admin_status === 'pending' && $leave->hr_status === 'pending' && $leave->supervisor_status === 'pending', 403);
 
-    
+    $leaveValidationRules = [];
+
+    switch ($request->leave_type) {
+        case 'Vacation Leave':
+        case 'Special Privilege Leave':
+            $leaveValidationRules = [
+                'within_philippines' => 'required_without:abroad_details|string|nullable',
+                'abroad_details' => 'required_without:within_philippines|string|nullable',
+            ];
+            break;
+
+        case 'Sick Leave':
+            $leaveValidationRules = [
+                'in_hospital_details' => 'required_without:out_patient_details|string|nullable',
+                'out_patient_details' => 'required_without:in_hospital_details|string|nullable',
+            ];
+            break;
+
+        case 'Study Leave':
+            $leaveValidationRules = [
+                'completion_masters' => 'required_without:bar_review|boolean|nullable',
+                'bar_review' => 'required_without:completion_masters|boolean|nullable',
+            ];
+            break;
+
+        case 'Other Purposes':
+            $leaveValidationRules = [
+                'monetization' => 'required_without:terminal_leave|boolean|nullable',
+                'terminal_leave' => 'required_without:monetization|boolean|nullable',
+            ];
+            break;
+
+        case 'Others':
+            $leaveValidationRules = [
+                'others_details' => 'required|string|nullable'
+            ];
+            break;
+    }
+
+    $advanceFilingRules = [
+        'Vacation Leave' => 5,
+        'Special Privilege Leave' => 7,
+        'Solo Parent Leave' => 5,
+        'Special Leave Benefits for Women Leave' => 5,
+        'Sick Leave' => 0,
+        'Maternity Leave' => 0,
+        'Paternity Leave' => 0,
+        'Mandatory Leave' => 0,
+    ];
+
+    $request->validate(array_merge([
+        'leave_type' => ['required', Rule::in(['Vacation Leave', 'Mandatory Leave', 'Sick Leave', 'Wellness Leave', 'Special Privilege Leave', 'Maternity Leave', 'Paternity Leave', 'Solo Parent Leave', 'Study Leave', '10-Day VAWC Leave', 'Rehabilitation Privilege', 'Special Leave Benefits for Women Leave', 'Special Emergency Leave'])],
+        'start_date' => [
+            'required',
+            'date',
+            function ($attribute, $value, $fail) use ($request, $advanceFilingRules) {
+                $leaveType = $request->leave_type;
+                $startDate = Carbon::parse($value);
+                $today = Carbon::now();
+                $advanceDaysRequired = $advanceFilingRules[$leaveType] ?? 0;
+
+                if ($advanceDaysRequired > 0) {
+                    $minStartDate = $today->copy()->addDays($advanceDaysRequired);
+
+                    if ($startDate->lt($minStartDate)) {
+                        $fail("You must request {$leaveType} at least {$advanceDaysRequired} days in advance.");
+                    }
+                }
+            }
+        ],
+        'end_date' => 'required|date|after_or_equal:start_date',
+        'reason' => 'nullable|string',
+        'leave_files.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048', // Multiple files
+        'four_day_workweek' => 'required|boolean',
+        'commutation' => 'required|boolean',
+        'leave_details' => 'nullable|array',
+        'abroad_details' => 'nullable|string',
+    ], $leaveValidationRules));
+
+    $startDate = Carbon::parse($request->start_date)->startOfDay();
+    $endDate = Carbon::parse($request->end_date)->startOfDay();
+    $requestedDates = $yearlyHolidayService->leaveDates($startDate, $endDate, $request->leave_type);
+    $days_applied = count($requestedDates);
+    if ($days_applied < 1 || ($request->leave_type === 'Wellness Leave' && $days_applied > 3)) {
+        throw ValidationException::withMessages(['days_applied' => 'Invalid number of leave days.']);
+    }
+
+    return DB::transaction(function () use ($request, $leave, $days_applied, $requestedDates) {
+        $leave = Leave::lockForUpdate()->findOrFail($leave->id);
+        abort_unless($leave->status === 'pending' && $leave->admin_status === 'pending' && $leave->hr_status === 'pending' && $leave->supervisor_status === 'pending', 403);
+        $user = User::lockForUpdate()->findOrFail($leave->user_id);
+        $this->restoreLeaveBalance($user, $leave);
+
+        $leaveFiles = json_decode($leave->leave_files ?? '[]', true) ?: [];
+        if ($request->hasFile('leave_files')) {
+            foreach ($request->file('leave_files') as $file) {
+                $path = $file->store('leave_files', 'local');
+                $leaveFiles[] = $path;
+            }
+        }
+
+        $leaveDetails = $this->leaveDetails($request);
+        if ($request->leave_type === 'Wellness Leave' && $leave->leave_type === 'Wellness Leave' && !$request->filled('wellness_leave_type')) {
+            $leaveDetails = json_decode($leave->leave_details ?? '[]', true) ?: [];
+        }
+
+        $leave->update([
+            'leave_type' => $request->leave_type,
+            'leave_details' => json_encode($leaveDetails),
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+            'salary_file' => $request->salary_file,
+            'days_applied' => $days_applied,
+            'requested_dates' => $requestedDates,
+            'four_day_workweek' => $request->boolean('four_day_workweek'),
+            'commutation' => $request->commutation,
+            'reason' => $request->reason,
+            'signature' => $leave->signature,
+            'leave_files' => json_encode($leaveFiles),
+            'status' => 'pending',
+            'vacation_balance_before' => $user->vacation_leave_balance,
+            'sick_balance_before' => $user->sick_leave_balance,
+        ]);
+
+        $this->validateLeaveEntitlement($user, $leave);
+        $this->deductLeaveBalance($user, $leave);
+        notify()->success('Leave request updated successfully!');
+        return redirect()->back()->with('success', 'Leave request updated successfully.');
+    });
+}
+
+
 
     public function markAsRead()
     {

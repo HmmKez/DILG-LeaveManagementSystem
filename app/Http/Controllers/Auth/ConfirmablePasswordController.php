@@ -35,6 +35,6 @@ class ConfirmablePasswordController extends Controller
 
         $request->session()->put('auth.password_confirmed_at', time());
 
-        return redirect()->intended($request->user()->redirectToDashboard());
+        return redirect()->intended(route('lms_cto.dashboard', absolute: false));
     }
 }

@@ -105,11 +105,13 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                                 d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
-                                        Edit
+                                        {{ auth()->user()->role === 'admin' && $log->status === 'active' ? 'Edit' : 'View' }}
                                     </button>
 
+                                    @if (auth()->user()->role === 'admin' && $log->status === 'active')
                                     <button type="submit" onclick="openDeleteLogModal({{ $log->id }})"
                                         class="inline-flex items-center px-2.5 py-1.5 border border-transparent rounded-md shadow-sm text-xs font-medium text-white bg-red-600 hover:bg-red-700">Delete</button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -193,11 +195,13 @@
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                 d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                         </svg>
-                        Edit
+                        {{ auth()->user()->role === 'admin' && $log->status === 'active' ? 'Edit' : 'View' }}
                     </button>
+                    @if (auth()->user()->role === 'admin' && $log->status === 'active')
                     <button type="submit"
                         class="inline-flex items-center px-2 py-1 border border-transparent rounded text-xs font-medium text-white bg-red-600 hover:bg-red-700"
                         onclick="openDeleteLogModal({{ $log->id }})">Delete</button>
+                    @endif
                 </div>
             </div>
         @endforeach

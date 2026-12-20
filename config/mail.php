@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'system_owner_address' => env('SYSTEM_OWNER_EMAIL'),
 
     /*
     |--------------------------------------------------------------------------

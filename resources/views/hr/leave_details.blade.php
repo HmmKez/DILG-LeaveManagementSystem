@@ -1,13 +1,6 @@
 @extends('layouts.hr.sidebar-header')
 
 @section('content')
-    @if ($errors->any())
-        <ul role="alert" class="mb-3 list-disc rounded bg-red-50 px-8 py-3 text-sm text-red-800">
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
-    @endif
 
     <div class="flex justify-between items-center m-4">
         <a href="{{ route('hr.requests') }}"
@@ -91,6 +84,8 @@
                 <div class="w-full text-center">
                     <p class="mb-2">The Application request applied for the number of days to be taken:</p>
                     <div class="p-2 bg-gray-300 text-black rounded-lg">Applied days: {{ $leave->days_applied }}</div>
+                    <p class="mt-2 text-sm">Four-day workweek: {{ $leave->four_day_workweek ? 'Yes' : 'No' }}</p>
+                    <p class="text-sm font-medium">Leave credit deduction: {{ $leave->creditDeduction() }}</p>
                 </div>
             </div>
             <div class="flex justify-between items-start gap-4">
@@ -137,8 +132,8 @@
                             @foreach ($leaveFiles as $file)
                                 <li>
                                     <button class="w-[50px] h-auto border rounded-lg overflow-hidden hover:opacity-80"
-                                        onclick="openModal('{{ route('files.leave.attachment', [$leave, $loop->index]) }}')">
-                                        <img src="{{ route('files.leave.attachment', [$leave, $loop->index]) }}" class="w-full h-full object-cover"
+                                        onclick="openModal('{{ route('private-files.show', ['path' => $file]) }}')">
+                                        <img src="{{ route('private-files.show', ['path' => $file]) }}" class="w-full h-full object-cover"
                                             alt="Preview">
                                     </button>
                                 </li>
@@ -228,8 +223,9 @@
             </div>
 
             <div class="flex justify-center items-center mt-auto">
-                <form action="{{ route('leave.review', $leave->id) }}" method="POST" class="space-y-2" id="leaveForm">
+                <form action="{{ route('leave.review', $leave->id) }}" method="POST" class="space-y-2 w-full" id="leaveForm">
                     @csrf
+                    @include('partials.leave-date-review')
 
                     <div class="flex gap-2">
                         <!-- Approve Button -->
@@ -252,13 +248,12 @@
                         <label class="block text-gray-700 font-medium text-xs">Approved Days Without Pay:</label>
                         <input type="number" step="any" name="approved_days_without_pay"
                             class="w-full border rounded p-2 text-xs focus:ring focus:ring-blue-200">
-                        <p class="text-xs text-gray-600">For requests spanning months, paid days are counted first and unpaid days follow.</p>
 
                         <label class="block text-gray-700 font-medium text-xs">Others:</label>
                         <textarea name="others" class="w-full border rounded p-2 text-xs focus:ring focus:ring-blue-200"
                             placeholder="Specify any other details..."></textarea>
 
-                        <button type="submit" name="status" value="Approved"
+                        <button type="submit" name="status" value="Approved" data-approval-confirmation
                             class="bg-green-600 text-white py-2 px-4 rounded-lg mt-2">
                             Confirm Approval
                         </button>
@@ -369,6 +364,8 @@
             </div>
             <div class="bg-gray-300 text-black rounded p-2">
                 Applied Days: {{ $leave->days_applied }}
+                <p class="mt-1 text-sm">Four-day workweek: {{ $leave->four_day_workweek ? 'Yes' : 'No' }}</p>
+                <p class="text-sm font-medium">Leave credit deduction: {{ $leave->creditDeduction() }}</p>
             </div>
             <div class="bg-gray-300 text-black rounded p-2">
                 Type of Leave: {{ $leave->leave_type }}
@@ -385,8 +382,8 @@
                 @if (!empty($leaveFiles))
                     <div class="flex gap-2 overflow-x-auto">
                         @foreach ($leaveFiles as $file)
-                            <img src="{{ route('files.leave.attachment', [$leave, $loop->index]) }}"
-                                onclick="openModal('{{ route('files.leave.attachment', [$leave, $loop->index]) }}')"
+                            <img src="{{ route('private-files.show', ['path' => $file]) }}"
+                                onclick="openModal('{{ route('private-files.show', ['path' => $file]) }}')"
                                 class="w-20 h-20 object-cover rounded border cursor-pointer">
                         @endforeach
                     </div>
@@ -402,8 +399,9 @@
         </div>
 
         <div class="flex justify-center items-center mt-auto">
-            <form action="{{ route('leave.review', $leave->id) }}" method="POST" class="space-y-2" id="leaveForm">
+            <form action="{{ route('leave.review', $leave->id) }}" method="POST" class="space-y-2 w-full" id="leaveForm">
                 @csrf
+                @include('partials.leave-date-review')
 
                 <div class="flex gap-2">
                     <!-- New Approve Button ID -->
@@ -427,13 +425,12 @@
                     <label class="block text-gray-700 font-medium text-xs">Approved Days Without Pay:</label>
                     <input type="number" step="any" name="approved_days_without_pay"
                         class="w-full border rounded p-2 text-xs focus:ring focus:ring-blue-200">
-                        <p class="text-xs text-gray-600">For requests spanning months, paid days are counted first and unpaid days follow.</p>
 
                     <label class="block text-gray-700 font-medium text-xs">Others:</label>
                     <textarea name="others" class="w-full border rounded p-2 text-xs focus:ring focus:ring-blue-200"
                         placeholder="Specify any other details..."></textarea>
 
-                    <button type="submit" name="status" value="Approved"
+                    <button type="submit" name="status" value="Approved" data-approval-confirmation
                         class="bg-green-600 text-white py-2 px-4 rounded-lg mt-2">
                         Confirm Approval
                     </button>
@@ -547,7 +544,8 @@
             });
         </script>
 
-    @endsection
+    @include('partials.request-approval-confirmation', ['requestType' => 'leave', 'forwardToHr' => false])
+@endsection
 
     <style>
         .animate-fade-in {

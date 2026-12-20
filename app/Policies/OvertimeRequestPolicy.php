@@ -2,39 +2,34 @@
 
 namespace App\Policies;
 
-use App\Models\OvertimeRequest;
 use App\Models\User;
+use App\Models\OvertimeRequest;
 
-/** Who may do what to a CTO request (flaw S3). Mirrors LeavePolicy. */
 class OvertimeRequestPolicy
 {
-    public function view(User $user, OvertimeRequest $cto): bool
+    public function view(User $user, OvertimeRequest $record): bool
     {
-        return $this->owns($user, $cto) || $user->isReviewer();
+        return $user->id === $record->user_id || in_array($user->role, ['hr', 'admin'], true);
     }
 
-    public function update(User $user, OvertimeRequest $cto): bool
+    public function update(User $user, OvertimeRequest $record): bool
     {
-        return $this->owns($user, $cto) && $cto->isAwaitingFirstAction();
+        return $user->id === $record->user_id;
     }
 
-    public function delete(User $user, OvertimeRequest $cto): bool
+    public function delete(User $user, OvertimeRequest $record): bool
     {
-        return $this->update($user, $cto);
+        return false;
     }
 
-    public function cancel(User $user, OvertimeRequest $cto): bool
+    public function cancel(User $user, OvertimeRequest $record): bool
     {
-        return $this->owns($user, $cto);
+        return $user->id === $record->user_id && $record->canBeCancelled();
     }
 
-    public function restore(User $user, OvertimeRequest $cto): bool
+    public function restore(User $user, OvertimeRequest $record): bool
     {
-        return $this->owns($user, $cto);
+        return $user->id === $record->user_id;
     }
 
-    private function owns(User $user, OvertimeRequest $cto): bool
-    {
-        return (int) $cto->user_id === (int) $user->id;
-    }
 }

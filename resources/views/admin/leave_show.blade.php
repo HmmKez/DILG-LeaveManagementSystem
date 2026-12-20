@@ -57,6 +57,7 @@
                 </p>
             </div>
             
+            @include('partials.leave-date-decisions')
             <!-- Days Breakdown Card -->
             <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Days Breakdown</p>

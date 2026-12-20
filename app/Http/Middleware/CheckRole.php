@@ -21,6 +21,6 @@ class CheckRole
             return $next($request);
         }
 
-        return redirect('/')->with('error', 'Access Denied');
+        abort(403);
     }
 }

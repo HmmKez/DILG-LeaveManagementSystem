@@ -98,7 +98,7 @@
             <form action="{{ route('overtime.approve', $overtimeRequests->id) }}" method="POST">
                 @csrf
                 @method('PUT')
-                <button type="submit" class="bg-green-500 text-white px-6 py-2 rounded-lg shadow-md hover:bg-green-600 transition">
+                <button type="submit" data-approval-confirmation class="bg-green-500 text-white px-6 py-2 rounded-lg shadow-md hover:bg-green-600 transition">
                     Accept
                 </button>
             </form>
@@ -112,6 +112,7 @@
         </div>
     @endif
 </div>
+@include('partials.request-approval-confirmation', ['requestType' => 'CTO', 'forwardToHr' => false])
 @endsection
 
 <style>

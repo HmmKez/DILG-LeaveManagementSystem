@@ -84,6 +84,8 @@
                 <div class="w-full text-center">
                     <p class="mb-2">The Application request applied for the number of days to be taken:</p>
                     <div class="p-2 bg-gray-300 text-black rounded-lg">Applied days: {{ $leave->days_applied }}</div>
+                    <p class="mt-2 text-sm">Four-day workweek: {{ $leave->four_day_workweek ? 'Yes' : 'No' }}</p>
+                    <p class="text-sm font-medium">Leave credit deduction: {{ $leave->creditDeduction() }}</p>
                 </div>
             </div>
             <div class="flex justify-between items-start gap-4">
@@ -125,15 +127,13 @@
                         $leaveFiles = json_decode($leave->leave_files, true); // Decode JSON to array
                     @endphp
 
-                    @if (auth()->user()->cannot('viewAttachments', $leave))
-                        <p class="text-sm text-gray-500">Attachments for this leave type are confidential and visible to the employee and HR only.</p>
-                    @elseif (!empty($leaveFiles))
+                    @if (!empty($leaveFiles))
                         <ul class="flex gap-2 flex-wrap">
                             @foreach ($leaveFiles as $file)
                                 <li>
                                     <button class="w-[50px] h-auto border rounded-lg overflow-hidden hover:opacity-80"
-                                        onclick="openModal('{{ route('files.leave.attachment', [$leave, $loop->index]) }}')">
-                                        <img src="{{ route('files.leave.attachment', [$leave, $loop->index]) }}" class="w-full h-full object-cover"
+                                        onclick="openModal('{{ route('private-files.show', ['path' => $file]) }}')">
+                                        <img src="{{ route('private-files.show', ['path' => $file]) }}" class="w-full h-full object-cover"
                                             alt="Preview">
                                     </button>
                                 </li>
@@ -225,13 +225,14 @@
                 </div>
 
                 <div class="flex justify-center items-center space-y-2 w-full">
-                    <div id="approveSection">
+                    <div id="approveSection" class="w-full">
                         <form action="{{ route('leave.admin-review', $leave->id) }}" method="POST"
                             class="space-y-2 w-full">
                             @csrf
+                            @include('partials.leave-date-review')
                             <div class="flex gap-2">
                                 <!-- Approve Button -->
-                                <button type="submit" name="admin_status" value="Approved"
+                                <button type="submit" name="admin_status" value="Approved" data-approval-confirmation
                                     class="bg-blue-600 text-white py-2 px-4 rounded-lg mr-3">
                                     Proceed to HR
                                 </button>
@@ -267,7 +268,6 @@
                         document.getElementById('rejectBtn').addEventListener('click', function() {
                             console.log('Reject button clicked');
                             document.getElementById('disapprovalSection').classList.remove('hidden');
-                            document.getElementById('approvalSection').classList.add('hidden');
                         });
 
                         document.getElementById('cancelDisapprovalBtn').addEventListener('click', function() {
@@ -343,6 +343,8 @@
                 </div>
                 <div class="bg-gray-300 text-black rounded p-2">
                     Applied Days: {{ $leave->days_applied }}
+                    <p class="mt-1 text-sm">Four-day workweek: {{ $leave->four_day_workweek ? 'Yes' : 'No' }}</p>
+                    <p class="text-sm font-medium">Leave credit deduction: {{ $leave->creditDeduction() }}</p>
                 </div>
                 <div class="bg-gray-300 text-black rounded p-2">
                     Type of Leave: {{ $leave->leave_type }}
@@ -356,13 +358,11 @@
                 <div>
                     <h3 class="font-semibold">Attached Documents</h3>
                     @php $leaveFiles = json_decode($leave->leave_files, true); @endphp
-                    @if (auth()->user()->cannot('viewAttachments', $leave))
-                        <p class="text-sm text-gray-500">Attachments for this leave type are confidential and visible to the employee and HR only.</p>
-                    @elseif (!empty($leaveFiles))
+                    @if (!empty($leaveFiles))
                         <div class="flex gap-2 overflow-x-auto">
                             @foreach ($leaveFiles as $file)
-                                <img src="{{ route('files.leave.attachment', [$leave, $loop->index]) }}"
-                                    onclick="openModal('{{ route('files.leave.attachment', [$leave, $loop->index]) }}')"
+                                <img src="{{ route('private-files.show', ['path' => $file]) }}"
+                                    onclick="openModal('{{ route('private-files.show', ['path' => $file]) }}')"
                                     class="w-20 h-20 object-cover rounded border cursor-pointer">
                             @endforeach
                         </div>
@@ -379,7 +379,8 @@
 
             <form action="{{ route('leave.admin-review', $leave->id) }}" method="POST" class="w-full">
                 @csrf
-                <button type="submit" name="admin_status" value="Approved"
+                @include('partials.leave-date-review')
+                <button type="submit" name="admin_status" value="Approved" data-approval-confirmation
                     class="w-full py-2 bg-blue-600 text-white font-semibold rounded-lg">
                     Proceed to HR
                 </button>
@@ -421,7 +422,8 @@
                 document.getElementById('rejectSection').classList.add('hidden');
             });
         </script>
-    @endsection
+    @include('partials.request-approval-confirmation', ['requestType' => 'leave', 'forwardToHr' => true])
+@endsection
 
     <style>
         .animate-fade-in {

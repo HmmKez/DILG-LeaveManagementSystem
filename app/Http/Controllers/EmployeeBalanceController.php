@@ -3,8 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
-use App\Services\LeaveBalanceService;
-use Illuminate\Support\Arr;
+use Illuminate\Container\Attributes\Log;
 use Illuminate\Http\Request;
 
 class EmployeeBalanceController extends Controller
@@ -48,29 +47,29 @@ class EmployeeBalanceController extends Controller
 
 
 
-    public function update(Request $request, User $user, LeaveBalanceService $balances)
+    public function update(Request $request, User $user)
     {
 
         $validated = $request->validate([
-            'vacation_leave_balance' => 'required|decimal:0,3|min:0|max:99999.999',
-            'mandatory_leave_balance' => 'required|decimal:0,3|min:0|max:99999.999',
-            'sick_leave_balance' => 'required|decimal:0,3|min:0|max:99999.999',
-            'maternity_leave' => 'required|integer|min:0|max:2147483647',
-            'paternity_leave' => 'required|integer|min:0|max:2147483647',
-            'solo_parent_leave' => 'required|integer|min:0|max:2147483647',
-            'study_leave' => 'required|integer|min:0|max:2147483647',
-            'vawc_leave' => 'required|integer|min:0|max:2147483647',
-            'rehabilitation_leave' => 'required|integer|min:0|max:2147483647',
-            'special_leave_benefit' => 'required|integer|min:0|max:2147483647',
-            'special_privilege_leave' => 'required|integer|min:0|max:2147483647',
-            'special_emergency_leave' => 'required|integer|min:0|max:2147483647',
-            'wellness_leave_balance' => 'required|decimal:0,3|min:0|max:99999.999',
-            'reason' => 'required|string|max:1000',
-            'expected' => 'sometimes|array',
-            'expected.*' => 'required|numeric',
+            'vacation_leave_balance' => 'required|numeric|min:0',
+            'mandatory_leave_balance' => 'required|numeric|min:0',
+            'sick_leave_balance' => 'required|numeric|min:0',
+            'maternity_leave' => 'required|integer|min:0',
+            'paternity_leave' => 'required|integer|min:0',
+            'solo_parent_leave' => 'required|integer|min:0',
+            'study_leave' => 'required|integer|min:0',
+            'vawc_leave' => 'required|integer|min:0',
+            'rehabilitation_leave' => 'required|integer|min:0',
+            'special_leave_benefit' => 'required|integer|min:0',
+            'special_privilege_leave' => 'required|numeric|min:0',
+            'special_emergency_leave' => 'required|integer|min:0',
+            'wellness_leave_balance' => 'required|numeric|min:0',
+            // 'overtime_balance' => 'required|integer|min:0',
         ]);
 
-        $balances->adjust($user, Arr::except($validated, ['reason', 'expected']), $validated['reason'], $request->user(), $validated['expected'] ?? []);
+        $validated['certification_leave'] = now();
+
+        $user->update($validated);
 
         return response()->json([
             'success' => true,
@@ -114,5 +113,37 @@ class EmployeeBalanceController extends Controller
 
         // Return the full view with data
         return view('hr.employee-balances', compact('employees', 'departments', 'search', 'totalEmployees'));
+    }
+
+
+
+    public function updateHr(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'vacation_leave_balance' => 'required|numeric|min:0',
+            'mandatory_leave_balance' => 'required|numeric|min:0',
+            'sick_leave_balance' => 'required|numeric|min:0',
+            'wellness_leave_balance' => 'required|numeric|min:0',
+            'maternity_leave' => 'required|integer|min:0',
+            'paternity_leave' => 'required|integer|min:0',
+            'solo_parent_leave' => 'required|integer|min:0',
+            'study_leave' => 'required|integer|min:0',
+            'vawc_leave' => 'required|integer|min:0',
+            'rehabilitation_leave' => 'required|integer|min:0',
+            'special_leave_benefit' => 'required|integer|min:0',
+            'special_privilege_leave' => 'required|numeric|min:0',
+            'special_emergency_leave' => 'required|integer|min:0',
+            // 'overtime_balance' => 'required|integer|min:0',
+        ]);
+
+        $validated['certification_leave'] = now();
+
+        $user->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Employee balances updated successfully.',
+            'data' => $user->fresh()
+        ]);
     }
 }

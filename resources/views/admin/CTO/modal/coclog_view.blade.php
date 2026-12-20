@@ -20,7 +20,6 @@
                     <div>
                         <label class="block text-sm font-medium text-gray-500 mb-1">Activity Date</label>
                         <p class="text-sm text-gray-900 p-2 bg-gray-50 rounded">{{ $log->activity_date }}</p>
-                        <p class="text-sm text-gray-600 mt-1">Date rendered: {{ $log->date_rendered?->toDateString() ?? 'Unrecorded' }}</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-500 mb-1">COC Earned</label>

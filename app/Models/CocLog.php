@@ -2,23 +2,19 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use App\Services\LeaveBalanceService;
-use Carbon\CarbonImmutable;
+use Carbon\Carbon;
 
 class CocLog extends Model
 {
-    use HasFactory;
-
+    use \Illuminate\Database\Eloquent\Factories\HasFactory;
     protected $fillable = [
         'user_id',
         'created_by',
+        'coc_activity_id',
         'activity_name',
         'activity_date',
-        'date_rendered',
-        'issued_hours',
         'coc_earned',
         'consumed',
         'issuance',
@@ -29,16 +25,10 @@ class CocLog extends Model
 
     protected $casts = [
         'expires_at' => 'datetime',
-        'date_rendered' => 'immutable_date',
-        'issued_hours' => 'float',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
         'is_expired' => 'boolean',
-        // `consumed` holds the number of hours used from this entry. It used to be
-        // cast to boolean, which turned 8 used hours into `true` (1) and broke every
-        // refund that read it. Truthiness checks (status, scopes) behave the same.
-        'consumed' => 'float',
-        'coc_earned' => 'float',
+        'consumed' => 'integer',
     ];
 
     protected $appends = ['status'];
@@ -50,50 +40,31 @@ class CocLog extends Model
 
     public function creator()
     {
-        return $this->belongsTo(User::class, 'created_by')->withDefault([
-            'name' => 'Former issuer',
-            'first_name' => 'Former',
-            'last_name' => 'issuer',
-        ]);
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function activity()
+    {
+        return $this->belongsTo(CocActivity::class, 'coc_activity_id');
     }
 
     protected static function booted()
     {
         static::creating(function ($model) {
-            $model->issued_hours ??= (float) $model->coc_earned + max(0, (float) $model->consumed);
-            $model->expires_at ??= $model->date_rendered
-                ? self::expiryFor($model->date_rendered->toDateString())
-                : now()->timezone('Asia/Manila')->startOfDay()->addYear();
+            $model->expires_at = $model->expires_at ??
+                now()->timezone('Asia/Manila')->startOfDay()->addYear();
         });
     }
 
-    public static function expiryFor(string $rendered): CarbonImmutable
+    public function checkExpiration()
     {
-        return CarbonImmutable::parse($rendered, 'Asia/Manila')->startOfDay()
-            ->addYearNoOverflow()->setTimezone(config('app.timezone'));
-    }
-
-    public function scopeAvailable($query)
-    {
-        return $query->where('is_expired', false)
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
-            ->where('coc_earned', '>', 0);
-    }
-
-    public function canReturnHours(): bool
-    {
-        return ! $this->is_expired && ($this->expires_at === null || $this->expires_at->isFuture());
-    }
-
-    public function scopeDueToExpire($query)
-    {
-        return $query->where('is_expired', false)->where('expires_at', '<=', now());
-    }
-
-    public function checkExpiration(): void
-    {
-        app(LeaveBalanceService::class)->expireCocLog($this);
-        $this->refresh();
+        if (!$this->is_expired && !$this->consumed && $this->expires_at->isPast()) {
+            DB::transaction(function () {
+                $this->user->decrement('overtime_balance', $this->coc_earned);
+                $this->is_expired = true;
+                $this->save();
+            });
+        }
     }
 
     public function getStatusAttribute()

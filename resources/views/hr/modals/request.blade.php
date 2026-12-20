@@ -62,7 +62,7 @@
                             <p class="text-sm text-gray-500 mb-1">Signature Preview:</p>
                             <div class="border border-gray-300 rounded-lg p-4 bg-gray-50 flex justify-center">
                                 <img id="signature-preview"
-                                    src="{{ auth()->user()->signature_path ? route('files.my-signature') : '#' }}"
+                                    src="{{ auth()->user()->signature_path ? route('private-files.show', ['path' => auth()->user()->signature_path]) : '#' }}"
                                     alt="Signature Preview"
                                     class="max-h-32 object-contain {{ auth()->user()->signature_path ? '' : 'hidden' }}" />
                                 <p id="pdf-preview-message" class="text-sm text-gray-500 hidden">PDF file selected
@@ -105,7 +105,7 @@
 
                                 // Reset to original state if user had a signature, otherwise hide
                                 @if (auth()->user()->signature_path)
-                                    imgPreview.src = "{{ route('files.my-signature') }}";
+                                    imgPreview.src = "{{ route('private-files.show', ['path' => auth()->user()->signature_path]) }}";
                                     imgPreview.classList.remove('hidden');
                                     pdfMessage.classList.add('hidden');
                                     previewContainer.classList.remove('hidden');

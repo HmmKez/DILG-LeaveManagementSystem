@@ -4,7 +4,6 @@
     @foreach ($leaves as $leave)
         @include('employee.leave modal.cancel_leavel_request', ['leave' => $leave])
         @include('employee.leave modal.restore_leave_request', ['leave' => $leave])
-        @include('employee.leave modal.delete_leave_request', ['leave' => $leave])
     @endforeach
     <div class="animate-fade-in">
         <div class="bg-white shadow-md rounded-lg p-4 sm:p-6">
@@ -73,7 +72,7 @@
                                 <div x-show="open" @click.away="open = false"
                                     class="absolute right-0 mt-2 w-40 bg-white border rounded-lg shadow-lg z-50">
 
-                                    <a href="{{ route('employee.leave_show', $leave) }}"
+                                    <a href="{{ route('employee.leave_show', ['leave' => $leave->id]) }}"
                                         class="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                         View
                                     </a>
@@ -87,7 +86,7 @@
                                         @endif
                                     @endif
 
-                                    @if ($leave->status !== 'cancelled' && $leave->status !== 'rejected')
+                                    @if ($leave->canBeCancelled())
                                         <button type="button" onclick="openCancelLeaveModal({{ $leave->id }})"
                                             class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                             Cancel
@@ -101,10 +100,6 @@
                                         </button>
                                     @endif
 
-                                    <button type="button" onclick="openDeleteLeaveModal({{ $leave->id }})"
-                                        class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-100">
-                                        Delete
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -186,7 +181,7 @@
                                         <div x-show="open" @click.away="open = false"
                                             class="absolute right-0 mt-2 w-40 bg-white border rounded-lg shadow-lg z-50">
 
-                                            <a href="{{ route('employee.leave_show', $leave) }}"
+                                            <a href="{{ route('employee.leave_show', ['leave' => $leave->id]) }}"
                                                 class="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                                 View
                                             </a>
@@ -200,7 +195,7 @@
                                                 @endif
                                             @endif
 
-                                            @if ($leave->status !== 'cancelled' && $leave->status !== 'rejected')
+                                            @if ($leave->canBeCancelled())
                                                 <button type="button" onclick="openCancelLeaveModal({{ $leave->id }})"
                                                     class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                                     Cancel
@@ -214,10 +209,6 @@
                                                 </button>
                                             @endif
 
-                                            <button type="button" onclick="openDeleteLeaveModal({{ $leave->id }})"
-                                                class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-100">
-                                                Delete
-                                            </button>
                                         </div>
                                     </div>
                                 </td>
@@ -240,24 +231,6 @@
     </div>
 
     <script>
-        function deleteLeave(id) {
-            if (confirm("Are you sure you want to delete this leave request?")) {
-                fetch(`/leave/delete/${id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        alert(data.message);
-                        location.reload();
-                    })
-                    .catch(error => console.error('Error:', error));
-            }
-        }
-
         const successMessage = document.getElementById('success-message');
         if (successMessage) {
             setTimeout(() => {

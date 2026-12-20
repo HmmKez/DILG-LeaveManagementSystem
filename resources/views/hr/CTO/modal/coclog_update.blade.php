@@ -142,18 +142,8 @@
                                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
                                     </div>
                                     <div>
-                                        <label class="block text-sm font-medium text-gray-700 mb-1">Date overtime was rendered
-                                            <input type="date" name="date_rendered" value="{{ old('date_rendered', $log->date_rendered?->toDateString()) }}"
-                                                max="{{ now('Asia/Manila')->toDateString() }}" required
-                                                class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
-                                        </label>
-                                        @error('date_rendered')
-                                            <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
-                                        @enderror
-                                    </div>
-                                    <div>
                                         <label class="block text-sm font-medium text-gray-700 mb-1">COC Earned (hours)*</label>
-                                        <input type="number" name="coc_earned" value="{{ $log->coc_earned }}" min="0.5" max="40" step="0.01" required
+                                        <input type="number" name="coc_earned" value="{{ $log->coc_earned }}" min="0" step="0.5" required
                                                class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500">
                                     </div>
                                 </div>

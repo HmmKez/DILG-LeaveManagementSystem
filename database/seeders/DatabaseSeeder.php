@@ -29,7 +29,7 @@ class DatabaseSeeder extends Seeder
                     throw new RuntimeException('Demo accounts already exist. Use a new local test database.');
                 }
 
-                User::factory()->withBalances()->create([
+                User::factory()->create([
                     'name' => ucfirst($role).' Demo',
                     'first_name' => ucfirst($role),
                     'last_name' => 'Demo',

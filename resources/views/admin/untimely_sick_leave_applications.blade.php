@@ -224,7 +224,7 @@
             }
 
             return files.map((file, index) => {
-                const url = file;
+                const url = `/private-files/${file}`;
                 return `
             <a href="${url}"
                target="_blank"

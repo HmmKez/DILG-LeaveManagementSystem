@@ -1,8 +1,6 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Support\PrivateFiles;
-
 use Illuminate\Http\Request;
 use App\Models\HRSupervisor;
 use Illuminate\Support\Facades\Storage;
@@ -27,17 +25,17 @@ class HRSupervisorController extends Controller
         // Handle supervisor signature upload
         if ($request->hasFile('supervisor_signature')) {
             if ($supervisor->supervisor_signature) {
-                PrivateFiles::delete($supervisor->supervisor_signature);
+                Storage::disk('local')->delete($supervisor->supervisor_signature);
             }
-            $supervisor->supervisor_signature = PrivateFiles::store($request->file('supervisor_signature'), 'signatures');
+            $supervisor->supervisor_signature = $request->file('supervisor_signature')->store('signatures', 'local');
         }
     
         // Handle HR signature upload
         if ($request->hasFile('hr_signature')) {
             if ($supervisor->hr_signature) {
-                PrivateFiles::delete($supervisor->hr_signature);
+                Storage::disk('local')->delete($supervisor->hr_signature);
             }
-            $supervisor->hr_signature = PrivateFiles::store($request->file('hr_signature'), 'signatures');
+            $supervisor->hr_signature = $request->file('hr_signature')->store('signatures', 'local');
         }
     
         $supervisor->save();

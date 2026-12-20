@@ -71,7 +71,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Leave Type</label>
                     <select name="leave_type" id="leave_type" class="mt-1 w-full p-2 border rounded"
-                        onchange="handleLeaveType()">
+                       >
                         <option value="">Select Leave Type</option>
                         <option value="Wellness Leave">Wellness Leave (CSC MC No. 01, s. 2026)</option>
                         <option value="Vacation Leave">Vacation Leave (Sec. 51, Rule XVI, Omnibus Rules Implementing E.O.
@@ -144,7 +144,7 @@
                         class="{{ auth()->user()->signature_path ? 'mt-0' : 'hidden mt-3' }} mb-3">
                         <div class="border border-gray-300 rounded-lg p-4 bg-gray-50 flex justify-center">
                             <img id="signature-preview"
-                                src="{{ auth()->user()->signature_path ? route('files.my-signature') : '#' }}"
+                                src="{{ auth()->user()->signature_path ? route('private-files.show', ['path' => auth()->user()->signature_path]) : '#' }}"
                                 alt="Signature Preview"
                                 class="max-h-32 object-contain {{ auth()->user()->signature_path ? '' : 'hidden' }}" />
                             <p id="pdf-preview-message" class="text-sm text-gray-500 hidden">PDF file selected (preview not
@@ -187,7 +187,7 @@
 
                             @if (auth()->user()->signature_path)
                                 // Reset to original signature
-                                imgPreview.src = "{{ route('files.my-signature') }}";
+                                imgPreview.src = "{{ route('private-files.show', ['path' => auth()->user()->signature_path]) }}";
                                 imgPreview.classList.remove('hidden');
                                 pdfMessage.classList.add('hidden');
                                 previewContainer.classList.remove('hidden');
@@ -226,22 +226,13 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Start of time-off</label>
                     <input type="date" name="start_date" id="start_date" class="mt-1 w-full p-2 border rounded"
-                        value="{{ old('start_date') }}" onchange="updateDates()" required>
+                        onchange="updateDates()" required>
                     @error('start_date')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                     <div class="">
-                        <input type="checkbox" id="one_day_leave" class="mr-2" onchange="toggleEndDate(this)">
+                        <input type="checkbox" id="one_day_leave" class="mr-2" onchange="toggleEndDate()">
                         <label for="one_day_leave" class="text-sm">One-day leave</label>
-                    </div>
-                    <div>
-                        <input type="checkbox" name="half_day" value="1" id="half_day" class="mr-2"
-                            onchange="toggleEndDate(this)" @checked(old('half_day'))>
-                        <label for="half_day" class="text-sm">Half-day leave (0.5 day)</label>
-                        <p id="half-day-unavailable" class="hidden text-xs text-gray-600">Special Privilege Leave uses whole days.</p>
-                        @error('half_day')
-                            <p class="text-red-500 text-sm">{{ $message }}</p>
-                        @enderror
                     </div>
                 </div>
 
@@ -249,7 +240,7 @@
                 <div>
                     <label class="block text-sm font-medium text-gray-700">End of time-off</label>
                     <input type="date" name="end_date" id="end_date" class="mt-1 w-full p-2 border rounded"
-                        value="{{ old('end_date') }}" onchange="updateDates()" required>
+                        onchange="updateDates()" required>
                     <p id="wellness-warning" class="text-red-500 hidden">For this leave type, consecutive days must not
                         exceed three (3) days.</p>
                     @error('end_date')
@@ -270,95 +261,54 @@
                 <div class="">
                     <label class="block mt-2 text-sm font-medium text-gray-700">Days Applied:</label>
                     <input type="number" name="days_applied" id="days_applied" class="w-full border p-2 rounded"
-                        min="0" step="0.5" required placeholder="Enter Days Applied" readonly>
-                    @error('days_applied')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
+                        min="0" required placeholder="Enter Days Applied" readonly>
                 </div>
 
+                @include('partials.four-day-workweek')
+
                 <script>
-                    function toggleEndDate(selected) {
-                        const other = document.getElementById(selected.id === "half_day" ? "one_day_leave" : "half_day");
-                        if (selected.checked) other.checked = false;
+                    function toggleEndDate() {
+                        let startDate = document.getElementById("start_date");
+                        let endDate = document.getElementById("end_date");
+                        let oneDayLeave = document.getElementById("one_day_leave");
+
+                        if (oneDayLeave.checked) {
+                            endDate.value = startDate.value;
+                            endDate.readOnly = true;
+                        } else {
+                            endDate.readOnly = false;
+                        }
                         updateDates();
                     }
 
-                    function updateDates() {
-                        let startDate = document.getElementById("start_date");
-                        let endDate = document.getElementById("end_date");
+                    async function updateDates() {
+                        const startDate = document.getElementById("start_date");
+                        const endDate = document.getElementById("end_date");
                         const oneDayLeave = document.getElementById("one_day_leave");
-                        const halfDayLeave = document.getElementById("half_day");
-                        let daysApplied = document.getElementById('days_applied');
+                        const daysApplied = document.getElementById('days_applied');
                         const wellnessWarning = document.getElementById('wellness-warning');
-
                         const leaveType = document.querySelector('select[name="leave_type"]');
-                        const selectedType = leaveType.value;
                         const fileUploadSection = document.getElementById('file_upload_section');
 
-                        const todayStr = new Date().toISOString().split("T")[0];
-                        const wellnessOption = document.querySelector('input[name="wellness_leave_type"]:checked');
-                        const wellnessValue = wellnessOption ? wellnessOption.value : null;
-
-
                         wellnessWarning.classList.add('hidden');
-                        halfDayLeave.disabled = selectedType === "Special Privilege Leave";
-                        if (halfDayLeave.disabled) halfDayLeave.checked = false;
-                        document.getElementById("half-day-unavailable").classList.toggle("hidden", !halfDayLeave.disabled);
-                        endDate.readOnly = oneDayLeave.checked || halfDayLeave.checked;
-                        if (endDate.readOnly && startDate.value) {
+                        if (oneDayLeave.checked && startDate.value) {
                             endDate.value = startDate.value;
                         }
 
-                        // Calculate days difference
-                        if (startDate.value && endDate.value) {
-                            const start = new Date(startDate.value);
-                            const end = new Date(endDate.value);
-                            const timeDiff = end.getTime() - start.getTime();
-                            const dayDiff = Math.floor(timeDiff / (1000 * 60 * 60 * 24)) + 1;
-
-                            daysApplied.value = halfDayLeave.checked ? 0.5 : Math.max(1, dayDiff);
-                        } else {
-                            // Show 0 when no dates are selected
-                            daysApplied.value = 0;
+                        if (!await refreshLeaveDays()) {
+                            return;
                         }
 
-                        if (leaveType.value === 'Wellness Leave') {
-                            if (daysApplied.value > 3) {
-                                //WARING HERE
-                                wellnessWarning.classList.remove('hidden');
-                            }
-                        }
+                        const selectedType = leaveType.value;
+                        const wellnessValue = document.querySelector('input[name="wellness_leave_type"]:checked')?.value;
+                        const today = @json(now()->toDateString());
+                        const medicalLeave = selectedType === 'Sick Leave'
+                            || (selectedType === 'Wellness Leave' && wellnessValue === 'sick');
+                        const showDocuments = ['Maternity Leave', 'Paternity Leave'].includes(selectedType)
+                            || (medicalLeave && (startDate.value > today || Number(daysApplied.value) > 5));
 
-                        if (leaveType.value === 'Sick Leave' || leaveType.value === 'Wellness Leave') {
-
-
-                            if ((wellnessValue !== null && wellnessValue !== 'vacation') || leaveType.value === 'Sick Leave') {
-                                if (startDate.value < todayStr && daysApplied.value > 5) {
-                                    fileUploadSection.classList.remove('hidden');
-                                    return
-                                }
-
-
-                                if (startDate.value > todayStr) {
-                                    fileUploadSection.classList.remove('hidden');
-                                    return
-                                }
-
-
-                                if (daysApplied.value > 5) {
-                                    fileUploadSection.classList.remove('hidden');
-                                    return
-                                }
-                            }
-
-                            fileUploadSection.classList.add('hidden');
-
-
-                        } else {
-                            fileUploadSection.classList.add('hidden');
-                        }
-
-
+                        wellnessWarning.classList.toggle('hidden', selectedType !== 'Wellness Leave' || Number(daysApplied.value) <= 3);
+                        fileUploadSection.classList.toggle('hidden', !showDocuments);
                     }
 
                     // Initialize on page load
@@ -678,7 +628,7 @@
             "Sick Leave": "Sick Leave exceeding 5 days or filed in advance requires a <strong>medical certificate</strong>.",
             "Maternity Leave": "Maternity Leave requires proof of pregnancy, such as <strong>ultrasound or doctor's certificate</strong>.",
             "Paternity Leave": "Paternity Leave requires proof of child's delivery, such as <strong>birth certificate</strong> or medical certificate.",
-            "Mandatory Leave": "Working days are charged when HR approves the request, using the approval year. The allowance resets to 5 days on January 1.",
+            "Mandatory Leave": "Mandatory Leave must be taken annually. Unused leave will be <strong>forfeited</strong> if not availed within the year.",
             "Wellness Leave": "Wellness Leave may only be taken for up to 3 consecutive days at a time."
         };
 
@@ -741,7 +691,7 @@
             const selectedType = leaveType.value;
 
             // Sync end date with start date when "One Day" is checked
-            if (oneDayLeave.checked || document.getElementById('half_day').checked) {
+            if (oneDayLeave && oneDayLeave.checked) {
                 endDate.value = startDate.value;
                 endDate.readOnly = true;
             } else {
@@ -820,8 +770,8 @@
         leaveType.addEventListener("change", () => {
             toggleOptions();
             updateInfoMessage();
-            updateDates();
             toggleFileUpload();
+            updateDates();
         });
 
         startDate.addEventListener("change", toggleFileUpload);

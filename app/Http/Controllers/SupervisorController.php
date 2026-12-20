@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
 use Illuminate\Support\Facades\Notification;
 use App\Notifications\LeaveStatusNotification;
-use App\Services\LeaveRequestService;
 
 class SupervisorController extends Controller
 
@@ -254,10 +253,7 @@ class SupervisorController extends Controller
                     'filed_date' => $violation->created_at
                         ->timezone('Asia/Manila')
                         ->format('Y-m-d h:i A'),
-                    // Authorized download URLs only; raw storage paths are no longer public.
-                    'leave_files' => $violation->leave && auth()->user()->can('viewAttachments', $violation->leave)
-                        ? $violation->leave->attachmentUrls()
-                        : null,
+                    'leave_files' => $violation->leave->leave_files ? $violation->leave->leave_files : null,
                 ];
             });
 
@@ -265,11 +261,13 @@ class SupervisorController extends Controller
     }
 
 
-    public function requests()
+    public function requests(\App\Services\RequestListNotifications $notifications)
     {
         if (Auth::user()->role !== 'supervisor') {
             abort(403, 'Unauthorized access.');
         }
+
+        $notifications->markSeen(Auth::user());
 
         $leaveApplications = Leave::where('status', 'approved')
             ->orderBy('created_at', 'desc')
@@ -282,7 +280,7 @@ class SupervisorController extends Controller
         return view('supervisor.requests', compact('leaveApplications', 'ctoApplications'));
     }
 
-    public function reject(Request $request, Leave $leave, LeaveRequestService $service)
+    public function reject(Request $request, Leave $leave)
 {
     if (Auth::user()->role !== 'supervisor') {
         abort(403, 'Unauthorized access.');
@@ -296,16 +294,27 @@ class SupervisorController extends Controller
         'disapproval_reason' => 'nullable|string',
     ]);
 
-    // Returns the days to the owner once, like Admin and HR rejection (flaw B5),
-    // and stores lowercase 'rejected' like every other screen (flaw W3).
-    $service->reject($leave, [
+    return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $leave) {
+    $leave = Leave::lockForUpdate()->findOrFail($leave->id);
+    if (!$leave->holdsBalance()) {
+        return redirect()->back();
+    }
+    $user = User::lockForUpdate()->findOrFail($leave->user_id);
+    app(EmployeeController::class)->restoreLeaveBalance($user, $leave);
+    app(\App\Services\LeaveDateReview::class)->rejectAll($leave);
+    $leave->fill([
         'supervisor_status' => 'rejected',
         'disapproval_reason' => $request->disapproval_reason,
         'status' => 'rejected',
         'supervisor_id' => Auth::id(),
     ]);
 
-    return redirect()->back()->with('success', 'Leave application rejected by Supervisor.');
+    if ($leave->save()) {
+        return redirect()->back()->with('success', 'Leave application rejected by Supervisor.');
+    }
+
+    return redirect()->back()->with('error', 'Failed to reject leave application.');
+    });
 }
 
 
@@ -368,7 +377,7 @@ class SupervisorController extends Controller
                             ->where('status', 'approved')
                             ->where('end_date', '>=', $today)
                             ->with('user')
-                            ->get();
+                            ->get()->filter(fn (Leave $leave) => !$leave->hasPartialDateReview() || collect($leave->approvedDates())->contains(fn ($date) => $date >= $today));
         $monthPadded = str_pad($month, 2, '0', STR_PAD_LEFT);
         $year = now()->year;
 
@@ -389,8 +398,7 @@ class SupervisorController extends Controller
 
         $employees->each(function ($employee) {
             $employee->total_absences = $employee->leaves->sum(function ($leave) {
-                return \Carbon\Carbon::parse($leave->start_date)
-                        ->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1;
+                return $leave->absenceDays();
             });
         });
         $employees = $employees->sortBy('total_absences')->take(10)->values();
@@ -471,7 +479,6 @@ class SupervisorController extends Controller
     public function viewPdf($id)
     {
         $leave = Leave::findOrFail($id);
-        $this->authorize('view', $leave);
         $officials = HRSupervisor::all();
 
         $supervisor = User::where('role', 'supervisor')->first();
@@ -485,7 +492,6 @@ class SupervisorController extends Controller
     public function ctoviewPdf($id)
     {
         $overtime = OvertimeRequest::findOrFail($id);
-        $this->authorize('view', $overtime);
 
         $earned = CocLog::whereNotNull('certification_coc')
         ->orderByDesc(DB::raw('GREATEST(created_at, updated_at)'))
@@ -547,8 +553,7 @@ class SupervisorController extends Controller
         ->get();
         $employees->each(function ($employee) {
             $employee->total_absences = $employee->leaves->sum(function ($leave) {
-                return \Carbon\Carbon::parse($leave->start_date)
-                        ->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1;
+                return $leave->absenceDays();
             });
         });
         $employees = $employees

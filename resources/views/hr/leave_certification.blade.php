@@ -44,7 +44,7 @@
     </div>
 
     <div class="mt-6">
-        <p class="text-lg font-bold text-center">MYLOVE C. FLOOD</p>
+        <p class="text-lg font-bold text-center">{{ \App\Models\HRSupervisor::query()->first()?->hr_name ?? 'HR Officer' }}</p>
         <p class="text-center">HRMO</p>
     </div>
 

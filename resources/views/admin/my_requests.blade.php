@@ -4,7 +4,6 @@
     <x-notify::notify />
     @foreach ($leaves as $leave)
         @include('admin.modals.leave_cancel_request', ['leave' => $leave])
-        @include('admin.modals.leave_delete_request', ['leave' => $leave])
         @include('admin.modals.leave_restore_request', ['leave' => $leave])
     @endforeach
 
@@ -89,7 +88,7 @@
                                         @endif
                                     @endif
 
-                                    @if ($leave->status !== 'cancelled' && $leave->status !== 'rejected')
+                                    @if ($leave->canBeCancelled())
                                         <button type="button" onclick="openCancelLeaveModal({{ $leave->id }})"
                                             class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                             Cancel
@@ -103,10 +102,6 @@
                                         </button>
                                     @endif
 
-                                    <button type="button" onclick="openDeleteLeaveModal({{ $leave->id }})"
-                                        class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-100">
-                                        Delete
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -202,7 +197,7 @@
                                                 @endif
                                             @endif
 
-                                            @if ($leave->status !== 'cancelled' && $leave->status !== 'rejected')
+                                            @if ($leave->canBeCancelled())
                                                 <button type="button" onclick="openCancelLeaveModal({{ $leave->id }})"
                                                     class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                                     Cancel
@@ -216,10 +211,6 @@
                                                 </button>
                                             @endif
 
-                                            <button type="button" onclick="openDeleteLeaveModal({{ $leave->id }})"
-                                                class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-100">
-                                                Delete
-                                            </button>
                                         </div>
                                     </div>
                                 </td>
@@ -242,24 +233,6 @@
     </div>
 
     <script>
-        function deleteLeave(id) {
-            if (confirm("Are you sure you want to delete this leave request?")) {
-                fetch(`/leave/delete/${id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        alert(data.message);
-                        location.reload();
-                    })
-                    .catch(error => console.error('Error:', error));
-            }
-        }
-
         const successMessage = document.getElementById('success-message');
         if (successMessage) {
             setTimeout(() => {

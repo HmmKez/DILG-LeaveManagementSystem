@@ -150,7 +150,7 @@
                     @csrf
                     <div class="flex gap-2">
                         <!-- Approve Button -->
-                        <button type="submit" name="admin_status" value="Ready for Review"
+                        <button type="submit" name="admin_status" value="Ready for Review" data-approval-confirmation
                             class="bg-blue-600 text-white py-2 px-4 rounded-lg mr-3">
                             Proceed to HR
                         </button>
@@ -231,4 +231,5 @@
             }
         }
     </style>
+@include('partials.request-approval-confirmation', ['requestType' => 'CTO', 'forwardToHr' => true])
 @endsection

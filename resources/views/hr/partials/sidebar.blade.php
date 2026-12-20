@@ -1,15 +1,5 @@
 @php
-    $pendingLeaveCount = App\Models\Leave::where('status', 'pending')->where('admin_status', 'approved')->count();
-    $rejectedLeaveCount = App\Models\Leave::where('leave_type', 'Mandatory Leave')
-        ->where('supervisor_status', 'rejected')
-        ->where('hr_status', '!=', 'rejected')
-        ->count();
-    $pendingOvertimeCount = App\Models\OvertimeRequest::where('status', 'pending')
-        ->where('admin_status', 'Ready for Review')
-        ->count();
-
-    $pendingRequestsCount = $pendingLeaveCount + $pendingOvertimeCount;
-
+    $pendingRequestsCount = app(\App\Services\RequestListNotifications::class)->unreadCount(auth()->user());
 @endphp
 
 <div x-data="{ sidebarOpen: window.innerWidth > 1024 }" x-init="window.addEventListener('resize', () => sidebarOpen = window.innerWidth > 1024)" class="h-screen">
@@ -126,7 +116,7 @@
                                 clip-rule="evenodd" />
                         </svg>
                         @if ($pendingRequestsCount > 0)
-                            <span class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
+                            <span data-request-list-badge class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
                                 {{ $pendingRequestsCount }}
                             </span>
                         @endif
@@ -153,7 +143,7 @@
                         <a href="{{ route('hr.requests') }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
                             Pending Requests
                             @if ($pendingRequestsCount > 0)
-                                <span class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
+                                <span data-request-list-badge class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
                                     {{ $pendingRequestsCount }}
                                 </span>
                             @endif

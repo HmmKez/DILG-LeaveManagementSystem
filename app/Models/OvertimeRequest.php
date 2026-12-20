@@ -58,29 +58,6 @@ class OvertimeRequest extends Model
         return $this->belongsTo(User::class, 'hr_officer_id');
     }
 
-    /** True while neither Admin nor HR has acted on the request. */
-    public function isAwaitingFirstAction(): bool
-    {
-        return strtolower((string) $this->status) === 'pending'
-            && in_array($this->admin_status, [null, 'pending'], true)
-            && in_array($this->hr_status, [null, 'pending'], true);
-    }
-
-    /**
-     * True if the hours of this request are currently taken from the COC balance.
-     * Hours are deducted at filing, so pending and approved requests hold them;
-     * Admin rejection only sets admin_status, so that is checked too.
-     */
-    public function holdsBalance(): bool
-    {
-        if (! in_array(strtolower((string) $this->status), ['pending', 'approved'], true)) {
-            return false;
-        }
-
-        return strtolower((string) $this->admin_status) !== 'rejected'
-            && strtolower((string) $this->hr_status) !== 'rejected';
-    }
-
     /**
      * Check if the request is approved.
      */
@@ -103,6 +80,15 @@ class OvertimeRequest extends Model
     public function isPending()
     {
         return $this->status === 'pending';
+    }
+
+    public function canBeCancelled(): bool
+    {
+        return in_array(strtolower($this->status), ['pending', 'waiting for supervisor'], true)
+            && strtolower((string) $this->hr_status) !== 'approved'
+            && !in_array('rejected', array_map('strtolower', [
+                (string) $this->admin_status, (string) $this->hr_status, (string) $this->supervisor_status,
+            ]), true);
     }
 
     /**

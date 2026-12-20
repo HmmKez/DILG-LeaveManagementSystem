@@ -89,7 +89,7 @@
                                         Edit
                                     </a>
 
-                                    @if ($leave->status !== 'cancelled' && $leave->status !== 'rejected')
+                                    @if ($leave->canBeCancelled())
                                         <form action="{{ route('hr.leave_cancel', $leave->id) }}" method="POST"
                                             class="w-full">
                                             @csrf
@@ -114,16 +114,6 @@
                                     @endif
 
 
-                                    <form action="{{ route('hr.leave_delete', $leave->id) }}" method="POST"
-                                        class="w-full">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                            onclick="return confirm('Are you sure you want to delete this leave request?')"
-                                            class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-100">
-                                            Delete
-                                        </button>
-                                    </form>
                                 </div>
                             </div>
                         </div>
@@ -215,7 +205,7 @@
                                                 Edit
                                             </a>
 
-                                            @if ($leave->status !== 'cancelled' && $leave->status !== 'rejected')
+                                            @if ($leave->canBeCancelled())
                                                 <form action="{{ route('hr.leave_cancel', $leave->id) }}" method="POST"
                                                     class="w-full">
                                                     @csrf
@@ -239,16 +229,6 @@
                                                 </form>
                                             @endif
 
-                                            <form action="{{ route('hr.leave_delete', $leave->id) }}" method="POST"
-                                                class="w-full">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit"
-                                                    onclick="return confirm('Are you sure you want to delete this leave request?')"
-                                                    class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-100">
-                                                    Delete
-                                                </button>
-                                            </form>
                                         </div>
                                     </div>
                                 </td>
@@ -271,24 +251,6 @@
     </div>
 
     <script>
-        function deleteLeave(id) {
-            if (confirm("Are you sure you want to delete this leave request?")) {
-                fetch(`/leave/delete/${id}`, {
-                        method: 'DELETE',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        }
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        alert(data.message);
-                        location.reload();
-                    })
-                    .catch(error => console.error('Error:', error));
-            }
-        }
-
         const successMessage = document.getElementById('success-message');
         if (successMessage) {
             setTimeout(() => {

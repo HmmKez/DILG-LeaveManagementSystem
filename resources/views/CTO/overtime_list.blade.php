@@ -1,7 +1,6 @@
 @extends('layouts.sidebar-header')
 
 @section('content')
-    @include('CTO.modals.delete_request', ['overtime' => $overtime])
     @include('CTO.modals.cancel_request', ['overtime' => $overtime])
     @include('CTO.modals.restore_request', ['overtime' => $overtime])
     @include('CTO.modals.edit', ['overtime' => $overtime])
@@ -73,7 +72,7 @@
                                 @endif
 
 
-                                @if ($overtime->status === 'pending' || $overtime->status === 'approved')
+                                @if ($overtime->canBeCancelled())
                                     <button type="button" onclick="openCancelCtoModal({{ $overtime->id }})"
                                         class="text-xs bg-yellow-100 text-yellow-600 px-2 py-1 rounded hover:bg-yellow-200">
                                         Cancel
@@ -84,10 +83,6 @@
                                         Restore
                                     </button>
                                 @endif
-                                <button type="button" onclick="openDeleteOvertimeModal({{ $overtime->id }})"
-                                    class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded hover:bg-red-200">
-                                    Delete
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -165,25 +160,13 @@
                                             <div x-show="open" @click.away="open = false"
                                                 class="fixed transform -translate-x-1/2 mt-2 w-40 bg-white border rounded-lg shadow-lg z-50">
                                                 @if ($overtime->status === 'cancelled')
-                                                    @if ($overtime->status === 'pending')
-                                                        <button type="button"
-                                                            onclick="openCancelCtoModal({{ $overtime->id }})"
-                                                            class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                            Cancel Request
-                                                        </button>
-                                                    @elseif($overtime->status === 'cancelled')
                                                         <button type="button"
                                                             onclick="openRestoreCtoModal({{ $overtime->id }})"
                                                             class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                                             Restore Request
                                                         </button>
-                                                    @endif
 
-                                                    <button type="button"
-                                                        onclick="openDeleteOvertimeModal({{ $overtime->id }})"
-                                                        class="block w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-100">
-                                                        Delete
-                                                    </button>
+
                                                 @else
                                                     <a href="{{ route('cto.overtime_show', ['id' => $overtime->id]) }}"
                                                         class="block text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
@@ -198,25 +181,14 @@
                                                     @endif
 
 
-                                                    @if ($overtime->hr_status !== 'approved')
+                                                    @if ($overtime->canBeCancelled())
                                                         <button type="button"
                                                             onclick="openCancelCtoModal({{ $overtime->id }})"
                                                             class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
                                                             Cancel Request
                                                         </button>
-                                                    @elseif($overtime->status === 'cancelled')
-                                                        <button type="button"
-                                                            onclick="openRestoreCtoModal({{ $overtime->id }})"
-                                                            class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                                            Restore Request
-                                                        </button>
                                                     @endif
 
-                                                    <button type="button"
-                                                        onclick="openDeleteOvertimeModal({{ $overtime->id }})"
-                                                        class="block w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-100">
-                                                        Delete
-                                                    </button>
                                                 @endif
                                             </div>
                                         </div>

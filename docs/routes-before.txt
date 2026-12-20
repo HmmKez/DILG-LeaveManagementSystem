@@ -1,201 +1,767 @@
 
   GET|HEAD  / ............................................................ Auth\AuthenticatedSessionController@landing
+            ⇂ web
+            ⇂ visitor
   GET|HEAD  admin-CTO/view/{id} .................................. admin.overtime.viewPdf › AdminController@viewCtoPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin-cto/view/{id} ....................................... admin.cto.viewPdf › AdminController@viewCtoPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin-leave/view/{id} ...................................... admin.leave.viewPdf › AdminController@viewPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin-profile .............................................. admin.profile.index › AdminController@profile
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   PATCH     admin-profile/update-email .............................. admin-email.update › AdminController@updateEmail
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   PATCH     admin-profile/update-profile ........................ admin-profile.update › AdminController@updateProfile
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      admin/CTO/{id}/cancel ....................................... admin.cto_cancel › AdminController@cancelCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      admin/CTO/{id}/restore .................................... admin.cto_restore › AdminController@restoreCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/coc-logs .............................................. coc_logs.admin › CocLogController@indexAdmin
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/cto-request ................................ admin.make_cto_request › AdminController@makeCTORequest
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/cto-requests ...................................... admin.cto_requests › AdminController@ctoRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/cto/details/{id} ....................................... admin.cto_details › AdminController@showcto
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/dashboard .................................................. admin.dashboard › AdminController@index
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/details/{id} ............................................... admin.leave_show › AdminController@show
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/employees ................................................. admin.on_leave › AdminController@onLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/holidays .......................................... admin.holiday.calendar › AdminController@holiday
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/leaderboard ........................................ admin.leaderboard › AdminController@leaderboard
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/leave-request .......................... admin.make_leave_request › AdminController@makeLeaveRequest
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/leave/details/{id} ................................. admin.leave_details › AdminController@showleave
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      admin/leaves/{id}/cancel ..................................... admin.leave_cancel › AdminController@cancel
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      admin/leaves/{id}/restore .................................. admin.leave_restore › AdminController@restore
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   DELETE    admin/my-CTO-requests/delete/{id} ........................... admin.cto_delete › AdminController@deleteCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   PUT       admin/my-CTO-requests/update/{id} ........................... admin.cto_update › AdminController@updateCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/my-CTO-requests/{id} ......................... admin.my_cto_requests › AdminController@myCtoRequests
-  GET|HEAD  admin/my-extend-leave-applications admin.my_extend_applications › AdminController@myExtendLeaveApplicatio…
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
+  GET|HEAD  admin/my-extend-leave-applications admin.my_extend_applications › AdminController@myExtendLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/my-extend-leave-applications/{userId} ..................... AdminController@getUserLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/my-leave-requests ................................... admin.my_requests › AdminController@myRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   DELETE    admin/my-leave-requests/delete/{id} ..................... admin.leave_delete › AdminController@deleteLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/my-leave-requests/edit/{id} ........................... admin.leave_edit › AdminController@editLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   PUT       admin/my-leave-requests/update/{id} ..................... admin.leave_update › AdminController@updateLeave
-  GET|HEAD  admin/my-untimely-sick-leave-applications admin.my_untimely_sick_applications › AdminController@untimelyS…
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
+  GET|HEAD  admin/my-untimely-sick-leave-applications admin.my_untimely_sick_applications › AdminController@untimelySickLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/my-untimely-sick-leave-applications/{userId} .. AdminController@getUserUntimelySickLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      admin/overtime-request/store ..................... admin_overtime_request.store › AdminController@storeCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/password-edit .......... admin.profile.partials.update-password-form › AdminController@password_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/profile-edit . admin.profile.partials.update-profile-information-form › AdminController@profile_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      admin/request-leave ..................................... admin-request.leave › AdminController@storeLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admin/requests ................................................. admin.requests › AdminController@requests
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  admins/modal .............................................. admins.modal › AdminController@showAdminsModal
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  api/leaves .................................................................. EmployeeController@getLeaves
+            ⇂ web
+            ⇂ auth
   GET|HEAD  api/overtimes ............................................................ EmployeeController@getOvertimes
+            ⇂ web
+            ⇂ auth
   GET|HEAD  check-existing-roles ............................ check.existing.roles › UserController@checkExistingRoles
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      coc-logs/store ................................................... coc-logs.store › CocLogController@store
+            ⇂ web
+            ⇂ auth
   PUT       coc-logs/{cocLog} .............................................. coc-logs.update › CocLogController@update
+            ⇂ web
+            ⇂ auth
   DELETE    coc-logs/{cocLog} ............................................ coc-logs.destroy › CocLogController@destroy
+            ⇂ web
+            ⇂ auth
   GET|HEAD  coc-logs/{cocLog}/edit ............................................. coc-logs.edit › CocLogController@edit
+            ⇂ web
+            ⇂ auth
   GET|HEAD  coc-logs/{id} ............................................. coc-logs.show › CocLogController@showHRCocLogs
+            ⇂ web
+            ⇂ auth
   GET|HEAD  coc-logs/{id}/pdf ..................................... coc-logs.pdf › CocLogController@generateCocLogsPdf
+            ⇂ web
+            ⇂ auth
   GET|HEAD  confirm-password .............................. password.confirm › Auth\ConfirmablePasswordController@show
+            ⇂ web
+            ⇂ auth
   POST      confirm-password ................................................ Auth\ConfirmablePasswordController@store
-  GET|HEAD  cto-limit-warning ........................................................................................ 
+            ⇂ web
+            ⇂ auth
+  GET|HEAD  cto-limit-warning ........................................................................................
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  cto-profile ........................................ cto.profile.index › OvertimeRequestController@profile
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PATCH     cto-profile ........................................ cto-profile.update › OvertimeRequestController@update
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  cto-profile-edit ....................................... cto.profile.edit › OvertimeRequestController@edit
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  cto/dashboard ........................................ cto.dashboard › OvertimeRequestController@dashboard
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      cto/{cto}/admin-review ...................................... cto.admin-review › AdminController@ctoreview
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      cto/{cto}/hr-review ............................................... cto.hr-review › HrController@ctoreview
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      cto/{id}/cancel ....................................... employee.cto_cancel › EmployeeController@cancelCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      cto/{id}/restore .................................... employee.cto_restore › EmployeeController@restoreCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  details-overtime/{id} ................................. cto.overtime_show › OvertimeRequestController@show
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  details/{id} ............................................... employee.leave_show › EmployeeController@show
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      email/verification-notification ... verification.send › Auth\EmailVerificationNotificationController@store
+            ⇂ web
+            ⇂ auth
+            ⇂ throttle:6,1
   GET|HEAD  employee-balances .............................. employee-balances.index › EmployeeBalanceController@index
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   PUT       employee-balances/{user} ..................... employee-balances.update › EmployeeBalanceController@update
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   GET|HEAD  employee/calendar ................................ employee.holiday.calendar › EmployeeController@calendar
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  forgot-password ............................... password.request › Auth\PasswordResetLinkController@create
+            ⇂ web
+            ⇂ guest
   POST      forgot-password .................................. password.email › Auth\PasswordResetLinkController@store
+            ⇂ web
+            ⇂ guest
   GET|HEAD  holidays ................................................... holiday.calendar › EmployeeController@holiday
+            ⇂ web
+            ⇂ auth
   GET|HEAD  hr-cto/view/{id} ................................................ hr.cto.viewPdf › HrController@viewCtoPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr-leave/view/{id} ............................................... hr.leave.viewPdf › HrController@viewPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr-overtime/view/{id} ...................................... hr.overtime.viewPdf › HrController@viewCtoPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr-profile ....................................................... hr.profile.index › HrController@profile
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PATCH     hr-profile/update-email ....................................... hr-email.update › HrController@updateEmail
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PATCH     hr-profile/update-profile ................................. hr-profile.update › HrController@updateProfile
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       hr-supervisor-info/{id} ........................ hr-supervisor-info.update › HRSupervisorController@update
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/CTO/{id}/cancel ................................................ hr.cto_cancel › HrController@cancelCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/CTO/{id}/restore ............................................. hr.cto_restore › HrController@restoreCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/calendar .................................................. hr.holiday.calendar › HrController@calendar
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/coc-logs ....................................................... coc_logs.hr › CocLogController@indexHR
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/cto-request ......................................... hr.make_cto_request › HrController@makeCTORequest
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/cto-requests ............................................... hr.cto_requests › HrController@ctoRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/cto/details/{id} ................................................ hr.cto_details › HrController@showcto
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/dashboard ........................................................... hr.dashboard › HrController@index
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/details/{id} ........................................................ hr.leave_show › HrController@show
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/employee-balances ...................... hr.employee-balances.index › EmployeeBalanceController@indexHr
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       hr/employee-balances/{user} ............. hr.employee-balances.update › EmployeeBalanceController@updateHr
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/employees .......................................................... hr.on_leave › HrController@onLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/holidays ..................................................... hr.holidays.index › HrController@holiday
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/holidays ....................................................... hr.holidays.store › HrController@store
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/holidays/create .............................................. hr.holidays.create › HrController@create
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       hr/holidays/{holiday} ........................................... hr.holidays.update › HrController@update
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   DELETE    hr/holidays/{holiday} ......................................... hr.holidays.destroy › HrController@destroy
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/holidays/{holiday}/edit .......................................... hr.holidays.edit › HrController@edit
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/leaderboard ................................................. hr.leaderboard › HrController@leaderboard
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/leave-certification/{leaveId} ............ hr.leave_certification › HrController@showLeaveCertification
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/leave-request ................................... hr.make_leave_request › HrController@makeLeaveRequest
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/leaves/{id}/cancel .............................................. hr.leave_cancel › HrController@cancel
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/leaves/{id}/restore ........................................... hr.leave_restore › HrController@restore
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   DELETE    hr/my-CTO-requests/delete/{id} .................................... hr.cto_delete › HrController@deleteCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       hr/my-CTO-requests/update/{id} .................................... hr.cto_update › HrController@updateCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-CTO-requests/{id} .................................. hr.my_cto_requests › HrController@myCtoRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-extend-leave-applications . hr.my_extend_leave_applications › HrController@myExtendLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-extend-leave-applications/{userId} ........................... HrController@getUserLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-requests .................................................. hr.my_requests › HrController@myRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   DELETE    hr/my-requests/delete/{id} .................................... hr.leave_delete › HrController@deleteLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-requests/edit/{id} .......................................... hr.leave_edit › HrController@editLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       hr/my-requests/update/{id} .................................... hr.leave_update › HrController@updateLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-untimely-sick-leave-applications . hr.my_untimely_sick_applications › HrController@untimelySickLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/my-untimely-sick-leave-applications/{userId} ........ HrController@getUserUntimelySickLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/overtime-request/store .............................. hr_overtime_request.store › HrController@storeCTO
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/overtime-requests ................................ hr.overtime_requests › HrController@overtimeRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/password-edit ................... hr.profile.partials.update-password-form › HrController@password_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/profile-edit .......... hr.profile.partials.update-profile-information-form › HrController@profile_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/request-leave .............................................. hr-request.leave › HrController@storeLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/requests .......................................................... hr.requests › HrController@requests
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       hr/user/{id} ..................................................... hr.users.update › UserController@update
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   DELETE    hr/user/{id} ................................................... hr.users.destroy › UserController@destroy
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/users ................................................................... hr.users › HrController@users
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  hr/users/modal ................................................. hr.users.modal › HrController@showHrModal
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      hr/users/store ..................................................... hr.users.store › UserController@store
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  leaderboard ........................................ employee.leaderboard › EmployeeController@leaderboard
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  leave-calendar .......................................... leave.calendar › EmployeeController@showCalendar
+            ⇂ web
+            ⇂ auth
   GET|HEAD  leave-report/{id} ........................................ leave.report › HrController@generateLeaveReport
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  leave/details/{id} ............................................. hr.leave_details › HrController@showLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  leave/view/{id} ............................................... leave.viewPdf › EmployeeController@viewPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      leave/{leave}/admin-review ................................... leave.admin-review › AdminController@review
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      leave/{leave}/review .................................................. leave.review › HrController@review
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      leaves/{id}/cancel ..................................... employee.leave_cancel › EmployeeController@cancel
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      leaves/{id}/restore .................................. employee.leave_restore › EmployeeController@restore
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  lms-cto/dashboard ........................................ lms_cto.dashboard › EmployeeController@indexLMS
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  lms-profile .......................................... employee.profile.index › EmployeeController@profile
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PATCH     lms-profile/update-email .......................... employee-email.update › EmployeeController@updateEmail
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PATCH     lms-profile/update-profile .................... employee-profile.update › EmployeeController@updateProfile
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  login ................................................. login › Auth\AuthenticatedSessionController@create
+            ⇂ web
+            ⇂ guest
   POST      login .......................................................... Auth\AuthenticatedSessionController@store
+            ⇂ web
+            ⇂ guest
   POST      logout .............................................. logout › Auth\AuthenticatedSessionController@destroy
+            ⇂ web
+            ⇂ auth
   GET|HEAD  make-request ...................................... employee.make_request › EmployeeController@makeRequest
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  my-requests ..................................... employee.leave_request › EmployeeController@showRequests
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   DELETE    my-requests-overtime/delete/{id} .......... cto.overtime_delete › OvertimeRequestController@deleteOvertime
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PUT       my-requests-overtime/update/{id} .......... cto.overtime_update › OvertimeRequestController@updateOvertime
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   DELETE    my-requests/delete/{id} ........................... employee.leave_delete › EmployeeController@deleteLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  my-requests/edit/{id} ................................. employee.leave_edit › EmployeeController@editLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PUT       my-requests/update/{id} ........................... employee.leave_update › EmployeeController@updateLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   DELETE    notifications/admin-delete-all ................. admin.notifications.deleteAll › AdminController@deleteAll
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   DELETE    notifications/admin-delete/{id} ...................... admin.notifications.delete › AdminController@delete
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   POST      notifications/admin-mark-as-read ............. admin.notifications.markAsRead › AdminController@markAsRead
+            ⇂ web
+            ⇂ auth
+            ⇂ admin
   DELETE    notifications/delete-all .......................... notifications.deleteAll › EmployeeController@deleteAll
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   DELETE    notifications/delete/{id} ............................... notifications.delete › EmployeeController@delete
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   DELETE    notifications/hr-delete-all .......................... hr.notifications.deleteAll › HrController@deleteAll
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   DELETE    notifications/hr-delete/{id} ............................... hr.notifications.delete › HrController@delete
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      notifications/hr-mark-as-read ...................... hr.notifications.markAsRead › HrController@markAsRead
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   POST      notifications/mark-as-read ...................... notifications.markAsRead › EmployeeController@markAsRead
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   DELETE    notifications/supervisor-delete-all .. supervisor.notifications.deleteAll › SupervisorController@deleteAll
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   DELETE    notifications/supervisor-delete/{id} ....... supervisor.notifications.delete › SupervisorController@delete
-  POST      notifications/supervisor-mark-as-read supervisor.notifications.markAsRead › SupervisorController@markAsRe…
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
+  POST      notifications/supervisor-mark-as-read supervisor.notifications.markAsRead › SupervisorController@markAsRead
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  overtime-list ......................................... cto.overtime_list › OvertimeRequestController@list
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  overtime-request .................................. cto.overtime_request › OvertimeRequestController@index
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      overtime-request/store .......................... overtime_request.store › OvertimeRequestController@store
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  overtime/details/{id} .................................... hr.overtime_details › HrController@showOvertime
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  overtime/view/{id} .................................. overtime.viewPdf › OvertimeRequestController@viewPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PUT       overtime/{id}/approve ............................................ overtime.approve › HrController@approve
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       overtime/{id}/reject ............................................... overtime.reject › HrController@reject
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   PUT       password ................................................ password.update › Auth\PasswordController@update
+            ⇂ web
+            ⇂ auth
   GET|HEAD  password-edit .......... employee.profile.partials.update-password-form › EmployeeController@password_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   PATCH     profile ........................................................ profile.update › ProfileController@update
+            ⇂ web
+            ⇂ auth
   DELETE    profile ...................................................... profile.destroy › ProfileController@destroy
+            ⇂ web
+            ⇂ auth
   GET|HEAD  profile-edit . employee.profile.partials.update-profile-information-form › EmployeeController@profile_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  profile/edit ....................................................... profile.edit › ProfileController@edit
+            ⇂ web
+            ⇂ auth
   POST      profile/update-image ........................ profile.update-image › EmployeeController@updateProfileImage
+            ⇂ web
+            ⇂ auth
   GET|HEAD  register ................................................. register › Auth\RegisteredUserController@create
+            ⇂ web
+            ⇂ guest
   POST      register ............................................................. Auth\RegisteredUserController@store
+            ⇂ web
+            ⇂ guest
   POST      request-leave ................................................... request.leave › EmployeeController@store
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   POST      reset-password ......................................... password.store › Auth\NewPasswordController@store
+            ⇂ web
+            ⇂ guest
   GET|HEAD  reset-password/{token} ................................ password.reset › Auth\NewPasswordController@create
+            ⇂ web
+            ⇂ guest
+  GET|HEAD  storage/{path} ............................................................................. storage.local
   GET|HEAD  supervisor-cto/view/{id} ........................ supervisor.cto.viewPdf › SupervisorController@ctoviewPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor-leave/view/{id} ....................... supervisor.leave.viewPdf › SupervisorController@viewPdf
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor-profile ............................... supervisor.profile.index › SupervisorController@profile
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   PATCH     supervisor-profile/update-email ............... supervisor-email.update › SupervisorController@updateEmail
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   PATCH     supervisor-profile/update-profile ......... supervisor-profile.update › SupervisorController@updateProfile
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/dashboard ................................... supervisor.dashboard › SupervisorController@index
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/employees .................................. supervisor.on_leave › SupervisorController@onLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/holidays ........................... supervisor.holiday.calendar › SupervisorController@holiday
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/leaderboard ......................... supervisor.leaderboard › SupervisorController@leaderboard
-  GET|HEAD  supervisor/my-untimely-sick-leave-applications supervisor.my_untimely_sick_applications › SupervisorContr…
-  GET|HEAD  supervisor/my-untimely-sick-leave-applications/{userId} SupervisorController@getUserUntimelySickLeaveAppl…
-  GET|HEAD  supervisor/password-edit supervisor.profile.partials.update-password-form › SupervisorController@password…
-  GET|HEAD  supervisor/profile-edit supervisor.profile.partials.update-profile-information-form › SupervisorControlle…
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
+  GET|HEAD  supervisor/my-untimely-sick-leave-applications supervisor.my_untimely_sick_applications › SupervisorController@untimelySickLeave
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
+  GET|HEAD  supervisor/my-untimely-sick-leave-applications/{userId} SupervisorController@getUserUntimelySickLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
+  GET|HEAD  supervisor/password-edit supervisor.profile.partials.update-password-form › SupervisorController@password_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
+  GET|HEAD  supervisor/profile-edit supervisor.profile.partials.update-profile-information-form › SupervisorController@profile_edit
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   POST      supervisor/reject/{leave} ................................ supervisor.reject › SupervisorController@reject
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/requests .................................. supervisor.requests › SupervisorController@requests
-  GET|HEAD  supervisor/untimely-leave-applications supervisor.untimely-leave-applications › SupervisorController@myUn…
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
+  GET|HEAD  supervisor/untimely-leave-applications supervisor.untimely-leave-applications › SupervisorController@myUntimelyLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/untimely-leave-applications/{userId} ............ SupervisorController@getUserLeaveApplications
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   GET|HEAD  supervisor/users/modal ................. supervisor.users.modal › SupervisorController@showSupervisorModal
+            ⇂ web
+            ⇂ auth
+            ⇂ supervisor
   POST      swap-roles ......................................................... swap.roles › UserController@swapRoles
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
+  GET|HEAD  up .......................................................................................................
   POST      update-officer ......................................... update.officer › EmployeeController@updateOfficer
+            ⇂ web
+            ⇂ auth
+            ⇂ hr
   GET|HEAD  users/modal .............................................. users.modal › EmployeeController@showUsersModal
+            ⇂ web
+            ⇂ auth
+            ⇂ employee
   GET|HEAD  verify-email ................................ verification.notice › Auth\EmailVerificationPromptController
+            ⇂ web
+            ⇂ auth
   GET|HEAD  verify-email/{id}/{hash} ................................ verification.verify › Auth\VerifyEmailController
+            ⇂ web
+            ⇂ auth
+            ⇂ signed
+            ⇂ throttle:6,1
 
-                                                                                                  Showing [197] routes
+                                                                                                  Showing [199] routes
 

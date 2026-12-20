@@ -57,6 +57,9 @@
                     <option value="Vacation Leave" {{ $leave->leave_type == 'Vacation Leave' ? 'selected' : '' }}>Vacation Leave (Sec. 51, Rule XVI, Omnibus Rules Implementing E.O. No. 292)  </option>
                     <option value="Mandatory Leave" {{ $leave->leave_type == 'Mandatory Leave' ? 'selected' : '' }}>Mandatory/Forced Leave (Sec. 25, Rule XVL, Omnibus Rules Implementing E.O. No. 292)</option>
                     <option value="Sick Leave" {{ $leave->leave_type == 'Sick Leave' ? 'selected' : '' }}>Sick Leave (Sec. 43, Rule XVI, Omnibus Rules Implementing E.O. No. 292)</option>
+                    @if ($leave->leave_type === 'Wellness Leave')
+                        <option value="Wellness Leave" {{ old('leave_type', $leave->leave_type) === 'Wellness Leave' ? 'selected' : '' }}>Wellness Leave</option>
+                    @endif
                     <option value="Maternity Leave" {{ $leave->leave_type == 'Maternity Leave' ? 'selected' : '' }}>Maternity Leave (R.A. No. 11210/IRR issued by CSC, DOLE and SSS)</option>
                     <option value="Paternity Leave" {{ $leave->leave_type == 'Paternity Leave' ? 'selected' : '' }}>Paternity Leave (R.A. 8187/CSC MC No. 71, s. 1998, as amended)</option>
                     <option value="Special Privilege Leave" {{ $leave->leave_type == 'Special Privilege Leave' ? 'selected' : '' }}>Special Privilege Leave (Sec. 21, Rule XVI, Omnibus Rules Implementing E.O. No. 292)</option>
@@ -99,7 +102,7 @@
                 <label class="block text-sm font-medium text-gray-700">Signature (Optional)</label>
                 <div id="signature-preview-container">
                     @if($leave->signature)
-                        <img id="signature-preview" src="{{ route('files.leave.signature', $leave) }}" alt="Signature Preview" class="max-h-32 object-contain"/>
+                        <img id="signature-preview" src="{{ route('private-files.show', ['path' => $leave->signature]) }}" alt="Signature Preview" class="max-h-32 object-contain"/>
                     @else
                         <p class="text-sm text-gray-500">No signature uploaded</p>
                     @endif
@@ -137,8 +140,10 @@
     
             <div>
                 <label class="block mt-2 text-sm font-medium text-gray-700">Days Applied:</label>
-                <input type="number" name="days_applied" class="w-full border p-2 rounded" min="1" value="{{ old('days_applied', $leave->days_applied) }}" required placeholder="Enter Days Applied">
+                <input type="number" name="days_applied" id="days_applied" class="w-full border p-2 rounded" min="0" step="any" value="{{ old('days_applied', $leave->days_applied) }}" readonly required placeholder="Enter Days Applied">
             </div>
+
+            @include('partials.four-day-workweek')
     
             <div class="mt-2">
                 <label class="block text-sm font-medium text-gray-700">Reason (Optional)</label>
@@ -153,7 +158,7 @@
                     <div>
                         @foreach($leaveFiles as $file)
                             <div class="mt-2">
-                                <a href="{{ route('files.leave.attachment', [$leave, $loop->index]) }}" class="text-blue-500" target="_blank">View File</a>
+                                <a href="{{ route('private-files.show', ['path' => $file]) }}" class="text-blue-500" target="_blank">View File</a>
                             </div>
                         @endforeach
                     </div>

@@ -53,7 +53,7 @@
                         <h3 class="text-gray-700 font-semibold mb-2">Notifications</h3>
 
                         @forelse(auth()->user()->notifications as $notification)
-                            <div class="notification-item p-2 rounded mb-2 bg-gray-200 flex justify-between items-center"
+                            <div class="notification-item p-2 rounded mb-2 {{ $notification->read_at ? 'bg-white' : 'bg-gray-200' }} flex justify-between items-center"
                                 data-id="{{ $notification->id }}">
                                 <span class="text-xs">
                                     {!! Str::of($notification->data['message'] ?? 'New Notification')->replace('approved', '<span class="text-green-500">approved</span>')->replace('rejected', '<span class="text-red-500">rejected</span>') !!}
@@ -159,10 +159,15 @@
         const notificationBadge = document.getElementById("notification-badge");
 
         notificationButton.addEventListener("click", function() {
-            notificationContainer.classList.toggle("hidden");
+            const isHidden = notificationContainer.classList.toggle("hidden");
+            if (!isHidden) {
+                markNotificationsAsRead();
+            }
         });
 
-        markAsReadButton.addEventListener("click", function() {
+        markAsReadButton.addEventListener("click", markNotificationsAsRead);
+
+        function markNotificationsAsRead() {
             fetch("{{ route('notifications.markAsRead') }}", {
                     method: "POST",
                     headers: {
@@ -185,7 +190,7 @@
                     }
                 })
                 .catch(error => console.error("Error:", error));
-        });
+        }
 
         document.querySelectorAll(".delete-notification").forEach(button => {
             button.addEventListener("click", function() {

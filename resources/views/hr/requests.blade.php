@@ -49,7 +49,7 @@
                     <input type="file" name="supervisor_signature" class="w-full border p-2 rounded-lg" accept="image/*,.pdf">
                     @if ($official->supervisor_signature)
                         <p class="mt-4">Current File:
-                            <a class="bg-blue-600 text-white rounded-lg py-2 px-4" href="{{ route('files.official-signature', [$official, 'supervisor']) }}" target="_blank">
+                            <a class="bg-blue-600 text-white rounded-lg py-2 px-4" href="{{ route('private-files.show', ['path' => $official->supervisor_signature]) }}" target="_blank">
                                 View
                             </a>
                         </p>
@@ -61,7 +61,7 @@
                     <input type="file" name="hr_signature" class="w-full border p-2 rounded-lg" accept="image/*,.pdf">
                     @if ($official->hr_signature)
                         <p class="mt-4">Current File:
-                            <a class="bg-blue-600 text-white rounded-lg py-2 px-4" href="{{ route('files.official-signature', [$official, 'hr']) }}" target="_blank">
+                            <a class="bg-blue-600 text-white rounded-lg py-2 px-4" href="{{ route('private-files.show', ['path' => $official->hr_signature]) }}" target="_blank">
                                 View
                             </a>
                         </p>

@@ -128,16 +128,4 @@ class User extends Authenticatable
     {
         return $this->hasMany(LeaveViolation::class);
     }
-
-    /** Roles that review other people's requests and may view them. */
-    public function isReviewer(): bool
-    {
-        return in_array($this->role, ['hr', 'admin', 'supervisor'], true);
-    }
-
-    /** Roles allowed to issue, edit and delete COC credits. */
-    public function canManageCoc(): bool
-    {
-        return in_array($this->role, ['hr', 'admin'], true);
-    }
 }

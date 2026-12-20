@@ -217,12 +217,12 @@
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                             </svg>
                                             <span class="truncate">
-                                                {{ date('M d Y', strtotime($leave->start_date)) }} - {{ date('M d Y', strtotime($leave->end_date)) }}
+                                                @if ($leave->hasPartialDateReview()) {{ collect($leave->approvedDates())->map(fn ($date) => date('M d Y', strtotime($date)))->implode(', ') }} @else {{ date('M d Y', strtotime($leave->start_date)) }} - {{ date('M d Y', strtotime($leave->end_date)) }} @endif
                                             </span>
                                         </p>
                                     </div>
                                     <span class="px-2 py-0.5 sm:px-2 sm:py-1 text-xs font-semibold bg-green-500 text-white rounded-full whitespace-nowrap">
-                                        {{ \Carbon\Carbon::parse($leave->start_date)->diffInDays($leave->end_date) + 1 }} {{ Str::plural('day', \Carbon\Carbon::parse($leave->start_date)->diffInDays($leave->end_date) + 1) }}
+                                        {{ $leave->absenceDays() }} {{ Str::plural('day', $leave->absenceDays()) }}
                                     </span>
                                 </div>
 
@@ -424,8 +424,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
                         <!-- Leave Dates -->
                         <div class="mt-2 text-sm text-gray-600">
-                            <p>From: <span class="font-medium text-gray-700">${leave.start}</span></p>
-                            <p>To: <span class="font-medium text-gray-700">${leave.end}</span></p>
+                            ${leave.approved_dates ? '<p>Approved dates: ' + leave.approved_dates.join(', ') + '</p>' : `<p>From: <span class="font-medium text-gray-700">${leave.start}</span></p>
+                            <p>To: <span class="font-medium text-gray-700">${leave.end}</span></p>`}
                         </div>
 
                         <!-- Status Badge -->

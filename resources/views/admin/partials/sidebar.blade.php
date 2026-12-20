@@ -1,8 +1,6 @@
 <!-- Sidebar Component -->
 @php
-    $pendingLeaveCount = App\Models\Leave::where('admin_status', 'pending')->count();
-    $pendingOvertimeCount = App\Models\OvertimeRequest::where('admin_status', 'pending')->count();
-    $pendingRequestsCount = $pendingLeaveCount + $pendingOvertimeCount;
+    $pendingRequestsCount = app(\App\Services\RequestListNotifications::class)->unreadCount(auth()->user());
 @endphp
 
 <div x-data="{ sidebarOpen: window.innerWidth > 1024 }" x-init="window.addEventListener('resize', () => sidebarOpen = window.innerWidth > 1024)" class="h-screen">
@@ -119,7 +117,7 @@
                                 clip-rule="evenodd" />
                         </svg>
                         @if ($pendingRequestsCount > 0)
-                            <span class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
+                            <span data-request-list-badge class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
                                 {{ $pendingRequestsCount }}
                             </span>
                         @endif
@@ -147,7 +145,7 @@
                             class="block px-4 py-2 text-gray-700 hover:bg-gray-100">
                             Pending Requests
                             @if ($pendingRequestsCount > 0)
-                                <span class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
+                                <span data-request-list-badge class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
                                     {{ $pendingRequestsCount }}
                                 </span>
                             @endif

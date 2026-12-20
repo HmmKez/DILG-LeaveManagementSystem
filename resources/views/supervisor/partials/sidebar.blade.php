@@ -1,7 +1,5 @@
 @php
-    $pendingLeaveCount = App\Models\Leave::where('status', 'approved')->count();
-    $pendingOvertimeCount = App\Models\OvertimeRequest::where('status', 'approved')->count();
-    $pendingRequestsCount = $pendingLeaveCount + $pendingOvertimeCount;
+    $pendingRequestsCount = app(\App\Services\RequestListNotifications::class)->unreadCount(auth()->user());
 @endphp
 
 <div x-data="{ sidebarOpen: window.innerWidth > 1024 }" x-init="window.addEventListener('resize', () => sidebarOpen = window.innerWidth > 1024)" class="h-screen">
@@ -75,7 +73,7 @@
                     </svg>
                     <span>List of Requests</span>
                     @if ($pendingRequestsCount > 0)
-                        <span class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
+                        <span data-request-list-badge class="bg-red-500 text-white text-xs font-semibold rounded-full px-2 py-1">
                             {{ $pendingRequestsCount }}
                         </span>
                     @endif

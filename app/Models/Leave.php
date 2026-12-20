@@ -2,17 +2,14 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Leave extends Model
 {
-    use HasFactory;
-
+    use \Illuminate\Database\Eloquent\Factories\HasFactory;
     protected $fillable = ['user_id', 'start_date', 'end_date', 'reason', 'signature' , 'leave_type', 'leave_details', 'abroad_details', 'status', 'days_applied', 'commutation', 'salary_file', 'date_filing', 'disapproval_reason',
     'approved_days_with_pay',
     'approved_days_without_pay',
-    'approved_unpaid_days_by_month',
     'others',
     'hr_officer_id',
     'hr_status',
@@ -24,12 +21,76 @@ class Leave extends Model
     'vacation_balance_before',
     'sick_balance_before',
     'hr_status',
-    'hr_action_at'
+    'hr_action_at',
+    'four_day_workweek',
+    'requested_dates',
+    'date_decisions',
 
 ];
 
+    protected $casts = ['four_day_workweek' => 'boolean', 'requested_dates' => 'array', 'date_decisions' => 'array'];
 
-    protected $casts = ['approved_unpaid_days_by_month' => 'array'];
+    public static function balanceColumnsFor(string $type): array
+    {
+        return match ($type) {
+            'Vacation Leave' => ['vacation_leave_balance'],
+            'Mandatory Leave' => ['vacation_leave_balance', 'mandatory_leave_balance'],
+            'Sick Leave' => ['sick_leave_balance'],
+            'Wellness Leave' => ['wellness_leave_balance'],
+            'Special Privilege Leave' => ['special_privilege_leave'],
+            default => [],
+        };
+    }
+
+    public static function creditDaysFor(float $days, bool $fourDayWorkweek): float
+    {
+        return round($days * ($fourDayWorkweek ? 1.25 : 1), 3);
+    }
+
+    public function creditDeduction(): float
+    {
+        return self::balanceColumnsFor($this->leave_type) === []
+            ? 0.0
+            : self::creditDaysFor($this->approvedDayCount(), (bool) $this->four_day_workweek);
+    }
+
+    public function reviewDates(): array
+    {
+        $dates = $this->requested_dates ?? app(\App\Services\YearlyHolidayService::class)->leaveDates(
+            \Carbon\Carbon::parse($this->start_date),
+            \Carbon\Carbon::parse($this->end_date),
+            $this->leave_type
+        );
+
+        // Older applications may have been filed using a different holiday calendar.
+        return count($dates) == $this->days_applied ? $dates : [];
+    }
+
+    public function approvedDayCount(): float
+    {
+        if ($this->date_decisions === null) {
+            return (float) $this->days_applied;
+        }
+
+        return count(array_filter($this->date_decisions, fn ($decision) => $decision['status'] === 'approved'));
+    }
+
+    public function approvedDates(): array
+    {
+        return array_keys(array_filter($this->date_decisions ?? [], fn ($decision) => $decision['status'] === 'approved'));
+    }
+
+    public function hasPartialDateReview(): bool
+    {
+        return $this->date_decisions !== null && $this->approvedDayCount() < $this->days_applied;
+    }
+
+    public function absenceDays(): float
+    {
+        return $this->hasPartialDateReview()
+            ? $this->approvedDayCount()
+            : \Carbon\Carbon::parse($this->start_date)->diffInDays(\Carbon\Carbon::parse($this->end_date)) + 1;
+    }
 
 public function getDisplayStatusAttribute()
 {
@@ -51,66 +112,19 @@ public function getDisplayStatusAttribute()
 
     return 'pending';
 }
-    /**
-     * Leave types whose attachments contain health information and are
-     * visible to the owner and HR only (Data Privacy Act, CSC wellness rules).
-     */
-    public const CONFIDENTIAL_TYPES = [
-        'Sick Leave',
-        'Wellness Leave',
-        'Maternity Leave',
-        'Rehabilitation Privilege',
-        'Special Leave Benefits for Women Leave',
-        '10-Day VAWC Leave',
-    ];
-
-    /** True while no approver (Admin, HR or Supervisor) has acted on the request. */
-    public function isAwaitingFirstAction(): bool
-    {
-        return strtolower((string) $this->status) === 'pending'
-            && in_array($this->admin_status, [null, 'pending'], true)
-            && in_array($this->hr_status, [null, 'pending'], true)
-            && in_array($this->supervisor_status, [null, 'pending'], true);
-    }
-
-    /** True if the days filed for this request are currently taken from the balance. */
     public function holdsBalance(): bool
     {
-        if (! in_array(strtolower((string) $this->status), ['pending', 'approved'], true)) {
-            return false;
-        }
-
-        foreach (['admin_status', 'hr_status', 'supervisor_status'] as $field) {
-            if (strtolower((string) $this->{$field}) === 'rejected') {
-                return false;
-            }
-        }
-
-        return true;
+        return in_array(strtolower($this->status), ['pending', 'approved'], true)
+            && !in_array('rejected', array_map('strtolower', [
+                $this->admin_status, $this->hr_status, $this->supervisor_status,
+            ]), true);
     }
 
-    public function hasConfidentialAttachments(): bool
+    public function canBeCancelled(): bool
     {
-        return in_array($this->leave_type, self::CONFIDENTIAL_TYPES, true);
-    }
-
-    /** @return list<string> stored paths of the uploaded attachments */
-    public function attachmentPaths(): array
-    {
-        $files = is_array($this->leave_files)
-            ? $this->leave_files
-            : json_decode((string) $this->leave_files, true);
-
-        return array_values(array_filter(is_array($files) ? $files : [], 'is_string'));
-    }
-
-    /** @return list<string> authenticated download URLs, in the same order as attachmentPaths() */
-    public function attachmentUrls(): array
-    {
-        return array_map(
-            fn ($index) => route('files.leave.attachment', [$this, $index]),
-            array_keys($this->attachmentPaths())
-        );
+        return strtolower($this->status) === 'pending'
+            && strtolower((string) $this->hr_status) !== 'approved'
+            && $this->holdsBalance();
     }
 
     public function user() {

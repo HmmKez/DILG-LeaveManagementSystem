@@ -12,7 +12,6 @@ use App\Http\Controllers\OvertimeRequestController;
 use App\Http\Controllers\TimeManagementController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CocLogController;
-use App\Http\Controllers\FileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [AuthenticatedSessionController::class, 'landing'])->middleware('visitor');
@@ -67,11 +66,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/hr/my-requests', [HrController::class, 'myRequests'])->name('hr.my_requests');
         Route::get('/hr/my-extend-leave-applications', [HrController::class, 'myExtendLeaveApplications'])->name('hr.my_extend_leave_applications');
         Route::get('/hr/my-extend-leave-applications/{userId}', [HrController::class, 'getUserLeaveApplications']);
-        Route::get('/hr/my-requests/edit/{leave}', [HrController::class, 'editLeave'])->name('hr.leave_edit');
-        Route::put('/hr/my-requests/update/{leave}', [HrController::class, 'updateLeave'])->name('hr.leave_update');
-        Route::post('/hr/leaves/{leave}/cancel', [HrController::class, 'cancel'])->name('hr.leave_cancel');
-        Route::post('/hr/leaves/{leave}/restore', [HrController::class, 'restore'])->name('hr.leave_restore');
-        Route::delete('/hr/my-requests/delete/{leave}', [HrController::class, 'deleteLeave'])->name('hr.leave_delete');
+        Route::get('/hr/my-requests/edit/{leave}', [EmployeeController::class, 'editLeave'])->name('hr.leave_edit');
+        Route::put('/hr/my-requests/update/{leave}', [EmployeeController::class, 'updateLeave'])->name('hr.leave_update');
+        Route::post('/hr/leaves/{leave}/cancel', [EmployeeController::class, 'cancel'])->name('hr.leave_cancel');
+        Route::post('/hr/leaves/{leave}/restore', [EmployeeController::class, 'restore'])->name('hr.leave_restore');
+
         Route::get('/hr/details/{id}', [HrController::class, 'show'])->name('hr.leave_show');
         Route::get('/leave/details/{id}', [HrController::class, 'showLeave'])->name('hr.leave_details');
         Route::get('/hr-leave/view/{id}', [HrController::class, 'viewPdf'])->name('hr.leave.viewPdf');
@@ -110,7 +109,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/hr-supervisor-info/{id}', [HRSupervisorController::class, 'update'])->name('hr-supervisor-info.update');
 
         Route::get('/hr/leave-request', [HrController::class, 'makeLeaveRequest'])->name('hr.make_leave_request');
-        Route::post('/hr/request-leave', [HrController::class, 'storeLeave'])->name('hr-request.leave');
+        Route::post('/hr/request-leave', [EmployeeController::class, 'store'])->name('hr-request.leave');
         Route::get('/hr/cto-request', [HrController::class, 'makeCTORequest'])->name('hr.make_cto_request');
         Route::post('/hr/overtime-request/store', [HrController::class, 'storeCTO'])->name('hr_overtime_request.store');
 
@@ -132,15 +131,15 @@ Route::middleware('auth')->group(function () {
 
         Route::get('hr/cto-requests', [HrController::class, 'ctoRequests'])->name('hr.cto_requests');
         Route::get('/hr/my-CTO-requests/{id}', [HrController::class, 'myCtoRequests'])->name('hr.my_cto_requests');
-        Route::put('/hr/my-CTO-requests/update/{cto}', [HrController::class, 'updateCTO'])->name('hr.cto_update');
-        Route::post('/hr/CTO/{cto}/cancel', [HrController::class, 'cancelCTO'])->name('hr.cto_cancel');
-        Route::post('/hr/CTO/{cto}/restore', [HrController::class, 'restoreCTO'])->name('hr.cto_restore');
-        Route::delete('/hr/my-CTO-requests/delete/{cto}', [HrController::class, 'deleteCTO'])->name('hr.cto_delete');
+        Route::put('/hr/my-CTO-requests/update/{id}', [HrController::class, 'updateCTO'])->name('hr.cto_update');
+        Route::post('/hr/CTO/{cto}/cancel', [EmployeeController::class, 'cancelCTO'])->name('hr.cto_cancel');
+        Route::post('/hr/CTO/{cto}/restore', [EmployeeController::class, 'restoreCTO'])->name('hr.cto_restore');
+
         // Route::get('/hr-CTO/view/{id}', [HrController::class, 'viewCtoPdf'])->name('hr.overtime.viewPdf');
 
         //Alter Employee Balances
         Route::get('hr/employee-balances', [EmployeeBalanceController::class, 'indexHr'])->name('hr.employee-balances.index');
-        Route::put('hr/employee-balances/{user}', [EmployeeBalanceController::class, 'update'])->name('hr.employee-balances.update');
+        Route::put('hr/employee-balances/{user}', [EmployeeBalanceController::class, 'updateHr'])->name('hr.employee-balances.update');
 
         Route::get('/check-existing-roles', [UserController::class, 'checkExistingRoles'])->name('check.existing.roles');
         Route::post('/swap-roles', [UserController::class, 'swapRoles'])->name('swap.roles');
@@ -160,18 +159,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/my-untimely-sick-leave-applications', [AdminController::class, 'untimelySickLeave'])->name('admin.my_untimely_sick_applications');
         Route::get('/admin/my-untimely-sick-leave-applications/{userId}', [AdminController::class, 'getUserUntimelySickLeaveApplications']);
 
-        Route::get('/admin/my-leave-requests/edit/{leave}', [AdminController::class, 'editLeave'])->name('admin.leave_edit');
-        Route::put('/admin/my-leave-requests/update/{leave}', [AdminController::class, 'updateLeave'])->name('admin.leave_update');
-        Route::post('/admin/leaves/{leave}/cancel', [AdminController::class, 'cancel'])->name('admin.leave_cancel');
-        Route::post('/admin/leaves/{leave}/restore', [AdminController::class, 'restore'])->name('admin.leave_restore');
-        Route::delete('/admin/my-leave-requests/delete/{leave}', [AdminController::class, 'deleteLeave'])->name('admin.leave_delete');
+        Route::get('/admin/my-leave-requests/edit/{leave}', [EmployeeController::class, 'editLeave'])->name('admin.leave_edit');
+        Route::put('/admin/my-leave-requests/update/{leave}', [EmployeeController::class, 'updateLeave'])->name('admin.leave_update');
+        Route::post('/admin/leaves/{leave}/cancel', [EmployeeController::class, 'cancel'])->name('admin.leave_cancel');
+        Route::post('/admin/leaves/{leave}/restore', [EmployeeController::class, 'restore'])->name('admin.leave_restore');
+
 
         Route::get('admin/cto-requests', [AdminController::class, 'ctoRequests'])->name('admin.cto_requests');
         Route::get('/admin/my-CTO-requests/{id}', [AdminController::class, 'myCtoRequests'])->name('admin.my_cto_requests');
-        Route::put('/admin/my-CTO-requests/update/{cto}', [AdminController::class, 'updateCTO'])->name('admin.cto_update');
-        Route::post('/admin/CTO/{cto}/cancel', [AdminController::class, 'cancelCTO'])->name('admin.cto_cancel');
-        Route::post('/admin/CTO/{cto}/restore', [AdminController::class, 'restoreCTO'])->name('admin.cto_restore');
-        Route::delete('/admin/my-CTO-requests/delete/{cto}', [AdminController::class, 'deleteCTO'])->name('admin.cto_delete');
+        Route::put('/admin/my-CTO-requests/update/{id}', [AdminController::class, 'updateCTO'])->name('admin.cto_update');
+        Route::post('/admin/CTO/{cto}/cancel', [EmployeeController::class, 'cancelCTO'])->name('admin.cto_cancel');
+        Route::post('/admin/CTO/{cto}/restore', [EmployeeController::class, 'restoreCTO'])->name('admin.cto_restore');
+
         Route::get('/admin-CTO/view/{id}', [AdminController::class, 'viewCtoPdf'])->name('admin.overtime.viewPdf');
 
         Route::get('/admin/details/{id}', [AdminController::class, 'show'])->name('admin.leave_show');
@@ -189,7 +188,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/holidays', [AdminController::class, 'holiday'])->name('admin.holiday.calendar');
 
         Route::get('/admin/leave-request', [AdminController::class, 'makeLeaveRequest'])->name('admin.make_leave_request');
-        Route::post('/admin/request-leave', [AdminController::class, 'storeLeave'])->name('admin-request.leave');
+        Route::post('/admin/request-leave', [EmployeeController::class, 'store'])->name('admin-request.leave');
         Route::get('/admin/cto-request', [AdminController::class, 'makeCTORequest'])->name('admin.make_cto_request');
         Route::post('/admin/overtime-request/store', [AdminController::class, 'storeCTO'])->name('admin_overtime_request.store');
         Route::get('/admin/coc-logs/', [CocLogController::class, 'indexAdmin'])->name('coc_logs.admin');
@@ -222,7 +221,7 @@ Route::middleware('auth')->group(function () {
         Route::put('/my-requests/update/{leave}', [EmployeeController::class, 'updateLeave'])->name('employee.leave_update');
         Route::post('/leaves/{leave}/cancel', [EmployeeController::class, 'cancel'])->name('employee.leave_cancel');
         Route::post('/leaves/{leave}/restore', [EmployeeController::class, 'restore'])->name('employee.leave_restore');
-        Route::delete('/my-requests/delete/{leave}', [EmployeeController::class, 'deleteLeave'])->name('employee.leave_delete');
+
         Route::get('/details/{leave}', [EmployeeController::class, 'show'])->name('employee.leave_show');
         Route::post('/request-leave', [EmployeeController::class, 'store'])->name('request.leave');
         Route::get('/lms-profile', [EmployeeController::class, 'profile'])->name('employee.profile.index');
@@ -243,8 +242,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/overtime-request', [OvertimeRequestController::class, 'index'])->name('cto.overtime_request');
         Route::get('/overtime-list', [OvertimeRequestController::class, 'list'])->name('cto.overtime_list');
         // Route::get('/my-requests-overtime/edit/{id}', [OvertimeRequestController::class, 'editOvertime'])->name('cto.overtime_edit');
-        Route::put('/my-requests-overtime/update/{cto}', [OvertimeRequestController::class, 'updateOvertime'])->name('cto.overtime_update');
-        Route::delete('/my-requests-overtime/delete/{cto}', [OvertimeRequestController::class, 'deleteOvertime'])->name('cto.overtime_delete');
+        Route::put('/my-requests-overtime/update/{id}', [OvertimeRequestController::class, 'updateOvertime'])->name('cto.overtime_update');
+
         Route::get('/details-overtime/{id}', [OvertimeRequestController::class, 'show'])->name('cto.overtime_show');
         Route::get('/overtime/view/{id}', [OvertimeRequestController::class, 'viewPdf'])->name('overtime.viewPdf');
         Route::post('/overtime-request/store', [OvertimeRequestController::class, 'store'])->name('overtime_request.store');
@@ -260,27 +259,27 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::get('/leave-calendar', action: [EmployeeController::class, 'showCalendar'])->name('leave.calendar');
+    Route::get('/leave/estimate-days', [EmployeeController::class, 'estimateLeaveDays'])->middleware('role:employee,admin,hr')->name('leave.estimate_days');
     Route::get('/api/leaves', [EmployeeController::class, 'getLeaves']);
     Route::get('/api/overtimes', [EmployeeController::class, 'getOvertimes']);
 
-    // COC credits: HR and Admin only (flaw S1). Anyone else gets 403.
-    Route::middleware('can:manage-coc')->group(function () {
+    Route::middleware('role:hr,admin')->group(function () {
         Route::get('/coc-logs/{id}', [CocLogController::class, 'showHRCocLogs'])->name('coc-logs.show');
         Route::get('/coc-logs/{id}/pdf', [CocLogController::class, 'generateCocLogsPdf'])->name('coc-logs.pdf');
+        Route::get('/coc-activities/{activity}/attachments/{attachment}', [CocLogController::class, 'downloadAttachment'])->whereNumber('attachment')->name('coc-activities.attachment');
+    });
 
+    Route::middleware('role:hr')->group(function () {
+        Route::post('/coc-activities', [CocLogController::class, 'storeActivity'])->name('coc-activities.store');
+    });
+
+    Route::middleware('role:admin')->group(function () {
         Route::post('/coc-logs/store', [CocLogController::class, 'store'])->name('coc-logs.store');
         Route::get('/coc-logs/{cocLog}/edit', [CocLogController::class, 'edit'])->name('coc-logs.edit');
         Route::put('/coc-logs/{cocLog}', [CocLogController::class, 'update'])->name('coc-logs.update');
         Route::delete('/coc-logs/{cocLog}', [CocLogController::class, 'destroy'])->name('coc-logs.destroy');
     });
-
-    // Private files: attachments and signatures behind login + policy (flaws S4, C8).
-    Route::get('/files/leaves/{leave}/attachments/{index}', [FileController::class, 'leaveAttachment'])
-        ->whereNumber('index')->name('files.leave.attachment');
-    Route::get('/files/leaves/{leave}/signature', [FileController::class, 'leaveSignature'])->name('files.leave.signature');
-    Route::get('/files/cto/{overtimeRequest}/signature', [FileController::class, 'ctoSignature'])->name('files.cto.signature');
-    Route::get('/files/my-signature', [FileController::class, 'mySignature'])->name('files.my-signature');
-    Route::get('/files/officials/{official}/{which}', [FileController::class, 'officialSignature'])
-        ->whereIn('which', ['supervisor', 'hr'])->name('files.official-signature');
 });
 require __DIR__.'/auth.php';
+
+Route::get('/private-files/{path}', [\App\Http\Controllers\PrivateFileController::class, 'show'])->where('path', '.*')->name('private-files.show');

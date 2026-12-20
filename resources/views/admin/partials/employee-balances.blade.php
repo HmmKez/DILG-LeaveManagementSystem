@@ -55,7 +55,7 @@
                     </td>
                 
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button data-balance-owner="{{ $employee->id }}" data-employee="{{ json_encode($employee) }}" onclick="openEditModal(JSON.parse(this.dataset.employee))" class="text-indigo-600 hover:text-indigo-900">Edit</button>
+                        <button onclick="openEditModal({{ json_encode($employee) }})" class="text-indigo-600 hover:text-indigo-900">Edit</button>
                     </td>
                 </tr>
                 @endforeach
@@ -89,7 +89,7 @@
                 </div>
 
                 <div class="mt-4 text-right">
-                    <button data-balance-owner="{{ $employee->id }}" data-employee="{{ json_encode($employee) }}" onclick="openEditModal(JSON.parse(this.dataset.employee))" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">
+                    <button onclick="openEditModal({{ json_encode($employee) }})" class="text-indigo-600 hover:text-indigo-900 text-sm font-medium">
                         Edit
                     </button>
                 </div>

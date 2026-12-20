@@ -61,8 +61,12 @@
                 <p class="mt-1 text-sm text-gray-500">
                     {{ \Carbon\Carbon::parse($leave->start_date)->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1 }} days total
                 </p>
+                <p class="mt-1 text-sm text-gray-700">Days applied: {{ $leave->days_applied }}</p>
+                <p class="mt-1 text-sm text-gray-700">Four-day workweek: {{ $leave->four_day_workweek ? 'Yes' : 'No' }}</p>
+                <p class="mt-1 text-sm font-medium text-gray-900">Leave credit deduction: {{ $leave->creditDeduction() }}</p>
             </div>
             
+            @include('partials.leave-date-decisions')
             <!-- Days Breakdown Card -->
             <div class="bg-gray-50 p-4 rounded-lg border border-gray-100">
                 <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Days Breakdown</p>

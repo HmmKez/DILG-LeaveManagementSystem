@@ -39,3 +39,4 @@ yarn-error.log
 /output/
 /storage/app/public/*
 !/storage/app/public/.gitignore
+/storage/manual-mysql/

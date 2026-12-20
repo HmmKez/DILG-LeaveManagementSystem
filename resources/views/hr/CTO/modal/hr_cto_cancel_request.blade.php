@@ -1,5 +1,6 @@
 <!-- Cancel CTO Modal -->
 @foreach($overtimereq as $overtime)
+    @continue(!$overtime->canBeCancelled())
     <div id="cancelCtoModal{{ $overtime->id }}" class="hidden fixed inset-0 bg-gray-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-[9999] overflow-y-auto">
         <div class="w-full max-w-md bg-white rounded-xl shadow-2xl overflow-hidden" onclick="event.stopPropagation()">
             <div class="bg-gradient-to-r from-yellow-500 to-amber-600 px-6 py-5">
@@ -24,7 +25,7 @@
                 <form action="{{ route('hr.cto_cancel', $overtime->id) }}" method="POST">
                     @csrf
                     <p class="text-gray-700 text-sm mb-6">
-                        Are you sure you want to cancel this CTO request? This action cannot be undone.
+                        Are you sure you want to cancel this CTO request?
                     </p>
 
                     <div class="flex justify-end space-x-3">

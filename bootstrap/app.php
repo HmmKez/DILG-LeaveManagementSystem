@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'visitor' => \App\Http\Middleware\LogVisitor::class,
         ]);
 
+        $middleware->append([
+            \App\Http\Middleware\CheckCocExpiration::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
@@ -29,11 +32,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule = $app->make(Schedule::class);
 
         // $schedule->command('holidays:fetch')->monthly();
+        // $schedule->command('leave:reset-yearly')->yearly();
+        // $schedule->command('leave:forfeit-unused-mandatory')->yearlyOn(12, 31, '23:59');
 
-        $schedule->command('leave:reset-yearly')->name('leave:reset-yearly')->yearly()->timezone('Asia/Manila');
-        $schedule->command('leave:update-balance')->name('leave:update-balance')->monthly()->timezone('Asia/Manila');
-        $schedule->command('leave:check-monthly-credit')->name('leave:check-monthly-credit')->dailyAt('08:00')->timezone('Asia/Manila');
-        $schedule->command('coc:expire')->name('coc:expire')->dailyAt('00:05')->timezone('Asia/Manila');
+        $schedule->command('leave:forfeit-mandatory')->yearlyOn(12, 31, '23:59');
+        $schedule->command('leave:reset-balances')->yearlyOn(12, 31, '23:59');
+        $schedule->command('leave:update-balance')->hourly()->withoutOverlapping(60);
+        $schedule->command('coc:expire')->dailyAt('00:05');
         // $schedule->command('leave:deduct')->monthlyOn(1, '00:00');
     })
 

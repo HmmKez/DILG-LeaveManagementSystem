@@ -313,12 +313,10 @@
                 </p>
 
 
-                @php($signatureFile = \App\Support\PrivateFiles::absolutePath($leave->signature))
                 <p class="fill-in2">
-                    @if ($signatureFile)
+                    @if ($leave->signature && \Illuminate\Support\Facades\Storage::disk('local')->exists($leave->signature))
                         <div class="image-display">
-                            <img src="{{ $signatureFile }}" alt="Signature"
-                                style="width: 120px; height: 80px; margin-top: -70px;">
+                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('local')->path($leave->signature) }}" alt="Signature" style="width: 120px; height: 80px; margin-top: -70px;">
                         </div>
                     @else
                         ______________________________
@@ -363,13 +361,13 @@
                             <tr>
                                 <td>Less this application</td>
                                 @if (in_array($leave->leave_type, ['Vacation Leave', 'Mandatory Leave']))
-                                    <td>{{ $leave->days_applied }}</td>
+                                    <td>{{ $leave->creditDeduction() }}</td>
                                 @else
                                     <td>0</td>
                                 @endif
 
                                 @if ($leave->leave_type == 'Sick Leave')
-                                    <td>{{ $leave->days_applied }}</td>
+                                    <td>{{ $leave->creditDeduction() }}</td>
                                 @else
                                     <td>0</td>
                                 @endif
@@ -378,7 +376,7 @@
                                 <td>Balance</td>
                                 <td>
                                     @if (in_array($leave->leave_type, ['Vacation Leave', 'Mandatory Leave']))
-                                        {{ $leave->vacation_balance_before - $leave->days_applied }}
+                                        {{ $leave->vacation_balance_before - $leave->creditDeduction() }}
                                     @else
                                         {{ $leave->vacation_balance_before }}
                                     @endif
@@ -386,7 +384,7 @@
                                 <td>
                                     @if ($leave->leave_type == 'Sick Leave')
                                         {{-- {{ $leave->sick_balance_before - $leave->days_applied }} --}}
-                                        {{ $leave->sick_balance_before - $leave->days_applied }}
+                                        {{ $leave->sick_balance_before - $leave->creditDeduction() }}
                                     @else
                                         {{ $leave->sick_balance_before }}
                                     @endif
@@ -469,6 +467,14 @@
             </div>
         </div>
     </div>
+    @if ($leave->date_decisions !== null && $leave->approvedDayCount() < $leave->days_applied)
+        <div style="page-break-before: always; font-size: 12px; padding: 20px;">
+            <h2>Leave date decisions</h2>
+            <p>{{ $leave->user->first_name }} {{ $leave->user->last_name }} - {{ $leave->leave_type }}</p>
+            <p>Request #{{ $leave->id }} | {{ ucfirst($leave->status) }}</p>
+            @include('partials.leave-date-decisions')
+        </div>
+    @endif
 </body>
 
 </html>

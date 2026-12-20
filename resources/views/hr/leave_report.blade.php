@@ -35,13 +35,13 @@
         </tr>
         <tr>
             <td>Total Earned</td>
-            <td>{{ $user->vacation_leave_balance }}</td>
-            <td>{{ $user->sick_leave_balance }}</td>
+            <td>{{ $vacationBefore }}</td>
+            <td>{{ $sickBefore }}</td>
         </tr>
         <tr>
             <td>Less this application</td>
-            <td>{{ $leave->leave_type == 'Vacation Leave' ? $daysRequested : 0 }}</td>
-            <td>{{ $leave->leave_type == 'Sick Leave' ? $daysRequested : 0 }}</td>
+            <td>{{ $vacationDeduction }}</td>
+            <td>{{ $sickDeduction }}</td>
         </tr>
         <tr>
             <td>Balance</td>
@@ -52,7 +52,7 @@
 
     <div class="signature">
         <p>_________________________</p>
-        <p>MYLOVE C. FLOOD</p>
+        <p>{{ \App\Models\HRSupervisor::query()->first()?->hr_name ?? 'HR Officer' }}</p>
         <p>HRMO</p>
     </div>
 </body>

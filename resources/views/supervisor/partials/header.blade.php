@@ -55,7 +55,7 @@
 
                         <div class="max-h-60 overflow-y-auto">
                             @forelse(auth()->user()->notifications as $notification)
-                                <div class="notification-item p-2 rounded mb-2 bg-gray-50 hover:bg-gray-100 flex justify-between items-start sm:items-center"
+                                <div class="notification-item p-2 rounded mb-2 {{ $notification->read_at ? 'bg-white' : 'bg-gray-200' }} hover:bg-gray-100 flex justify-between items-start sm:items-center"
                                     data-id="{{ $notification->id }}">
                                     <span class="text-xs sm:text-sm break-words">
                                         {!! Str::of($notification->data['message'] ?? 'New Notification')->replace('approved', '<span class="text-green-500 font-medium">approved</span>')->replace('rejected', '<span class="text-red-500 font-medium">rejected</span>') !!}
@@ -228,10 +228,15 @@
         });
 
         supervisorNotificationButton.addEventListener("click", function() {
-            supervisorNotificationContainer.classList.toggle("hidden");
+            const isHidden = supervisorNotificationContainer.classList.toggle("hidden");
+            if (!isHidden) {
+                markNotificationsAsRead();
+            }
         });
 
-        supervisorMarkAsReadButton.addEventListener("click", function() {
+        supervisorMarkAsReadButton.addEventListener("click", markNotificationsAsRead);
+
+        function markNotificationsAsRead() {
             fetch("{{ route('supervisor.notifications.markAsRead') }}", {
                     method: "POST",
                     headers: {
@@ -254,7 +259,7 @@
                     }
                 })
                 .catch(error => console.error("Error:", error));
-        });
+        }
 
         document.querySelectorAll(".delete-notification").forEach(button => {
             button.addEventListener("click", function() {

@@ -104,7 +104,7 @@
                                 <div>
                                     <label for="vacation_leave_balance"
                                         class="block text-sm font-medium text-gray-700">Vacation Leave (days)</label>
-                                    <input type="number" step="0.001" name="vacation_leave_balance"
+                                    <input type="number" step="0.01" name="vacation_leave_balance"
                                         id="vacation_leave_balance"
                                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                                 </div>
@@ -112,7 +112,7 @@
                                 <div>
                                     <label for="mandatory_leave_balance"
                                         class="block text-sm font-medium text-gray-700">Mandatory Leave (days)</label>
-                                    <input type="number" step="0.001" name="mandatory_leave_balance"
+                                    <input type="number" step="0.01" name="mandatory_leave_balance"
                                         id="mandatory_leave_balance"
                                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                                 </div>
@@ -121,7 +121,7 @@
                                 <div>
                                     <label for="sick_leave_balance" class="block text-sm font-medium text-gray-700">Sick
                                         Leave (days)</label>
-                                    <input type="number" step="0.001" name="sick_leave_balance" id="sick_leave_balance"
+                                    <input type="number" step="0.01" name="sick_leave_balance" id="sick_leave_balance"
                                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                                 </div>
 
@@ -129,7 +129,7 @@
                                     <label for="wellness_leave_balance"
                                         class="block text-sm font-medium text-gray-700">Wellness
                                         Leave (days)</label>
-                                    <input type="number" step="0.001" name="wellness_leave_balance"
+                                    <input type="number" step="0.01" name="wellness_leave_balance"
                                         id="wellness_leave_balance"
                                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                                 </div>
@@ -205,7 +205,7 @@
                                         <label for="special_privilege_leave"
                                             class="block text-sm font-medium text-gray-700">Special Privilege Leave
                                             (days)</label>
-                                        <input type="number" name="special_privilege_leave" id="special_privilege_leave"
+                                        <input type="number" step="0.001" name="special_privilege_leave" id="special_privilege_leave"
                                             class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm">
                                     </div>
 
@@ -218,11 +218,6 @@
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                        <div>
-                            <label for="adjustment-reason" class="block text-sm font-medium text-gray-700">Reason for adjustment</label>
-                            <textarea id="adjustment-reason" name="reason" required maxlength="1000" rows="2"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm"></textarea>
                         </div>
                     </form>
                 </div>
@@ -258,9 +253,13 @@
         }
     </script>
     <script>
+        let currentEmployeeId = null;
 
         function openEditModal(employee) {
-            document.getElementById('adjustment-reason').value = '';
+
+            console.log(employee)
+
+            currentEmployeeId = employee.id;
 
             // Set modal title
             document.getElementById('modalTitle').textContent = `Edit Leave Balances for ${employee.name}`;
@@ -285,9 +284,6 @@
             document.getElementById('special_emergency_leave').value = employee.special_emergency_leave;
 
             // Show modal
-            for (const input of document.querySelectorAll('#balanceForm input[type=number]')) {
-                input.defaultValue = input.value;
-            }
             document.getElementById('editModal').classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
         }
@@ -298,14 +294,12 @@
         }
 
         function submitForm() {
-            const form = document.getElementById('balanceForm');
-            if (!form.reportValidity()) return;
-
             const submitButton = document.querySelector('#editModal button[type="button"]');
             const originalButtonText = submitButton.innerHTML;
             submitButton.disabled = true;
             submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
 
+            const form = document.getElementById('balanceForm');
             const formData = new FormData(form);
 
             // Convert FormData to object
@@ -313,6 +307,9 @@
             formData.forEach((value, key) => {
                 formDataObj[key] = value;
             });
+
+            console.log(formDataObj)
+
             fetch(form.action, {
                     method: 'POST', // Laravel prefers POST for updates with _method
                     headers: {
@@ -322,7 +319,6 @@
                     },
                     body: JSON.stringify({
                         ...formDataObj,
-                        expected: Object.fromEntries(Array.from(form.querySelectorAll('input[type=number]'), input => [input.name, input.defaultValue])),
                         _method: 'PUT' // Laravel way to handle PUT requests
                     })
                 })
@@ -345,10 +341,7 @@
                         }
 
 
-                        document.querySelectorAll('[data-balance-owner="' + data.data.id + '"]').forEach(button => {
-                            button.dataset.employee = JSON.stringify(data.data);
-                        });
-                        updateEmployeeRow(data.data.id, data.data);
+                        updateEmployeeRow(currentEmployeeId, data.data);
                     }
                 })
                 .catch(error => {

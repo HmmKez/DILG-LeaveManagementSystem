@@ -3,21 +3,34 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
-use App\Services\LeaveBalanceService;
 use Illuminate\Console\Command;
 
 class ResetYearlyLeave extends Command
 {
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
     protected $signature = 'leave:reset-yearly';
-    protected $description = 'Reset mandatory, special privilege and wellness leave and clear annual leave counters';
 
-    public function handle(LeaveBalanceService $balances): int
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Resets special and solo parent leave taken at the start of a new year.';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle()
     {
-        $year = now('Asia/Manila')->format('Y');
-        foreach (User::select('id')->lazyById() as $user) {
-            $balances->resetAnnualEntitlements($user, $year);
-        }
-        $this->info('Annual leave reset processed for '.$year.'.');
-        return self::SUCCESS;
+        User::query()->update([
+            'special_leave_taken' => 0,
+            'solo_parent_leave_taken' => 0,
+        ]);
+
+        $this->info('Yearly leave balances have been reset.');
     }
 }

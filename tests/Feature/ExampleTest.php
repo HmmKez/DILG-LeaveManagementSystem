@@ -8,9 +8,13 @@ use Tests\TestCase;
 class ExampleTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_the_landing_page_returns_a_successful_response(): void
+    /**
+     * A basic test example.
+     */
+    public function test_the_application_returns_a_successful_response(): void
     {
-        $this->get('/')->assertStatus(200);
+        $response = $this->get('/');
+
+        $response->assertStatus(200);
     }
 }

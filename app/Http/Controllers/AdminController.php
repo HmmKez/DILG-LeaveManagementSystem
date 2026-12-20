@@ -2,17 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Exceptions\LeaveActionException;
-
-use App\Http\Controllers\Concerns\ManagesOwnCtoRequests;
-use App\Http\Controllers\Concerns\ManagesOwnLeaveRequests;
-use App\Services\LeaveRequestService;
-use App\Support\PrivateFiles;
 use App\Models\HRSupervisor;
 use App\Notifications\LeaveStatusNotification;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
-use App\Services\YearlyHolidayService;
 use App\Models\CocLog;
 use App\Models\Leave;
 use App\Models\YearlyHoliday;
@@ -34,13 +27,6 @@ use App\Models\LeaveViolation;
 
 class AdminController extends Controller
 {
-    use ManagesOwnLeaveRequests, ManagesOwnCtoRequests;
-
-    protected function viewPrefix(): string
-    {
-        return 'admin';
-    }
-
     public function index(Request $request)
     {
         $search = $request->input('search');
@@ -110,366 +96,6 @@ class AdminController extends Controller
     }
 
 
-    private function isDocumentRequired(Request  $request){
-        if($request->start_date < now() && $request->days_applied > 5){
-            return true;
-        }
-
-        if($request->start_date > now()){
-            return true;
-        }
-
-        if($request->days_applied > 5){
-            return true;
-        }
-
-        return false;
-    }
-
-    public function storeLeave(Request $request, YearlyHolidayService $yearlyHolidayService, LeaveRequestService $service)
-{
-    $leaveValidationRules = [];
-    $isViolatesPriorDays = false;
-
-    switch ($request->leave_type) {
-        case 'Vacation Leave':
-        case 'Special Privilege Leave':
-            $leaveValidationRules = [
-                'within_philippines' => 'required_without:abroad_details|string|nullable',
-                'abroad_details' => 'required_without:within_philippines|string|nullable',
-            ];
-            break;
-
-        case 'Sick Leave':
-            $leaveValidationRules = [
-                'in_hospital_details' => 'required_without:out_patient_details|string|nullable',
-                'out_patient_details' => 'required_without:in_hospital_details|string|nullable',
-                'leave_files' => $this->isDocumentRequired($request) ? 'required|array' : 'array',
-                'leave_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:1048'
-
-            ];
-            break;
-
-        case 'Study Leave':
-            $leaveValidationRules = [
-                'completion_masters' => 'required_without:bar_review|boolean|nullable',
-                'bar_review' => 'required_without:completion_masters|boolean|nullable',
-            ];
-            break;
-
-        case 'Other Purposes':
-            $leaveValidationRules = [
-                'monetization' => 'required_without:terminal_leave|boolean|nullable',
-                'terminal_leave' => 'required_without:monetization|boolean|nullable',
-            ];
-            break;
-        case 'Wellness Leave':
-
-            $leaveValidationRules = [
-                'days_applied' => 'required|integer|max:3',
-            ];
-
-            if ($request->wellness_leave_type === 'sick') {
-                $leaveValidationRules = array_merge($leaveValidationRules, [
-                    'in_hospital_details' => 'required_without:out_patient_details|string|nullable',
-                    'out_patient_details' => 'required_without:in_hospital_details|string|nullable',
-                    'leave_files' => $this->isDocumentRequired($request) ? 'required|array' : 'array',
-                    'leave_files.*' => 'file|mimes:pdf,jpg,jpeg,png|max:1048',
-                ]);
-            }
-
-            break;
-
-        case 'Others':
-            $leaveValidationRules = [
-                'others_details' => 'required|string|nullable'
-            ];
-            break;
-    }
-
-    $advanceFilingRules = [
-        'Vacation Leave' => 5,
-        'Special Privilege Leave' => 7,
-        'Solo Parent Leave' => 5,
-        'Special Leave Benefits for Women Leave' => 5,
-        'Sick Leave' => 0,
-        'Maternity Leave' => 0,
-        'Paternity Leave' => 0,
-        'Mandatory Leave' => 0,
-    ];
-
-    $inclusiveLeaveTypes = [
-        'Maternity Leave',
-        'Study Leave',
-        'Rehabilitation Privilege',
-        'Special Leave Benefits for Women Leave'
-    ];
-
-    $isViolatesPriorDays = false;
-    $request->validate(array_merge([
-        'leave_type' => 'required|string',
-        'start_date' => [
-            'required',
-            'date',
-            function ($attribute, $value, $fail) use ($request, $advanceFilingRules, &$isViolatesPriorDays) {
-                $leaveType = $request->leave_type;
-                $startDate = Carbon::parse($value);
-                $today = Carbon::now();
-                $advanceDaysRequired = $advanceFilingRules[$leaveType] ?? 0;
-
-                if ($advanceDaysRequired > 0) {
-                    $minStartDate = $today->copy()->addDays($advanceDaysRequired);
-
-                    if ($startDate->lt($minStartDate)) {
-                        $isViolatesPriorDays = true;
-                    }
-                }
-            }
-        ],
-        'end_date' => 'required|date|after_or_equal:start_date',
-        'reason' => 'nullable|string',
-        'leave_files.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
-        'days_applied' => 'required|integer|min:1',
-        'signature' => auth()->user()->signature_path ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120' : 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
-        'commutation' => 'required|boolean',
-        'leave_details' => 'nullable|array',
-        'abroad_details' => 'nullable|string',
-    ], $leaveValidationRules));
-
-
-
-    $user = Auth::user();
-    $startDate = Carbon::parse($request->start_date);
-    $endDate = Carbon::parse($request->end_date);
-    $daysBetween = $endDate->diffInDays(now());
-
-
-
-    $requiredDocs = [
-        'Maternity Leave' => 'Proof of Pregnancy (Ultrasound, Doctor’s Certificate)',
-        'Paternity Leave' => 'Proof of Child Delivery (Birth Certificate, Medical Certificate, Marriage Contract)'
-    ];
-
-    $requiresDocs = in_array($request->leave_type, ['Maternity Leave', 'Paternity Leave']);
-
-    if ($requiresDocs && !$request->hasFile('leave_files')) {
-        return redirect()->back()->withErrors([
-            'leave_files' => "For {$request->leave_type}, please upload the required documents: " . $requiredDocs[$request->leave_type]
-        ]);
-    }
-
-    if (in_array($request->leave_type, $inclusiveLeaveTypes)) {
-        $daysApplied = $startDate->diffInDays($endDate) + 1;
-        // ADDING 0.25 TO SOME LEAVE APPLICATIONS
-        // if (in_array($request->leave_type, ['Sick Leave', 'Vacation Leave', 'Mandatory Leave'])){
-        //     $temp = $daysApplied * 0.25;
-        //     $daysApplied = $temp + $daysApplied;
-        // }
-        //-----------------------------------
-    } else {
-        $daysApplied = 0;
-        $currentDate = $startDate->copy();
-        $holidays = $yearlyHolidayService->getHolidaysBetweenDates($startDate, $endDate);
-
-        while ($currentDate->lte($endDate)) {
-            if (!$currentDate->isWeekend() && !in_array($currentDate->format('Y-m-d'), $holidays)) {
-                $daysApplied++;
-            }
-            $currentDate->addDay();
-        }
-
-        if ($daysApplied === 0) {
-            $isValidStartDate = !$startDate->isWeekend() && !$yearlyHolidayService->isHoliday($startDate);
-
-            if ($isValidStartDate) {
-                $daysApplied = 1;
-                // ADDING 0.25 TO SOME LEAVE APPLICATIONS
-                // if (in_array($request->leave_type, ['Sick Leave', 'Vacation Leave', 'Mandatory Leave'])){
-                //     $temp = $daysApplied * 0.25;
-                //     $daysApplied = $temp + $daysApplied;
-                // }
-                //-----------------------------------
-            } else {
-                return redirect()->back()->withErrors([
-                    'start_date' => 'Your selected dates only include weekends/holidays which are not counted for this leave type.'
-                ]);
-            }
-        }
-
-            // ADDING 0.25 TO SOME LEAVE APPLICATIONS
-            // if (in_array($request->leave_type, ['Sick Leave', 'Vacation Leave', 'Mandatory Leave'])){
-            //     $temp = $daysApplied * 0.25;
-            //     $daysApplied = $temp + $daysApplied;
-            // }
-            //-----------------------------------
-    }
-
-    $leaveFiles = [];
-    if ($request->hasFile('leave_files')) {
-        foreach ($request->file('leave_files') as $file) {
-            $path = PrivateFiles::store($file, 'leave_files');
-            $leaveFiles[] = $path;
-        }
-    }
-
-    $leaveDetails = [];
-
-
-
-    if ($request->leave_type === 'Vacation Leave') {
-
-        if ($request->filled('within_philippines')) {
-            $leaveDetails['Within the Philippines'] = $request->within_philippines;
-        }
-        if ($request->filled('abroad_details')) {
-            $leaveDetails['Abroad'] = $request->abroad_details;
-        }
-
-
-
-
-    }
-
-
-
-
-
-    if ( $request->leave_type === 'Special Privilege Leave') {
-
-        if ($request->filled('within_philippines')) {
-            $leaveDetails['Within the Philippines'] = $request->within_philippines;
-        }
-        if ($request->filled('abroad_details')) {
-            $leaveDetails['Abroad'] = $request->abroad_details;
-        }
-
-
-
-
-    }
-
-
-
-    if ($request->leave_type === 'Sick Leave') {
-        if ($request->has('in_hospital')) {
-            $leaveDetails['In Hospital'] = $request->input('in_hospital_details', 'Yes');
-        }
-        if ($request->has('out_patient')) {
-            $leaveDetails['Out Patient'] = $request->input('out_patient_details', 'Yes');
-        }
-
-
-    }
-
-    // WELLNESS
-    if($request->leave_type === 'Wellness Leave'){
-
-        if($request->wellness_leave_type === 'vacation'){
-            if ($request->filled('within_philippines')) {
-            $leaveDetails['Within the Philippines'] = $request->within_philippines;
-            }
-            if ($request->filled('abroad_details')) {
-                $leaveDetails['Abroad'] = $request->abroad_details;
-            }
-        }
-
-        if($request->wellness_leave_type === 'sick'){
-            if ($request->has('in_hospital')) {
-            $leaveDetails['In Hospital'] = $request->input('in_hospital_details', 'Yes');
-            }
-            if ($request->has('out_patient')) {
-                $leaveDetails['Out Patient'] = $request->input('out_patient_details', 'Yes');
-            }
-        }
-
-    }
-
-    if ($request->leave_type === 'Study Leave') {
-        if ($request->has('completion_masters')) {
-            $leaveDetails[] = 'Completion of Master\'s Degree';
-        }
-        if ($request->has('bar_review')) {
-            $leaveDetails[] = 'BAR Review';
-        }
-    }
-
-    if ($request->leave_type === 'Other Purposes') {
-        if ($request->has('monetization')) {
-            $leaveDetails[] = 'Monetization of Leave Credits';
-        }
-        if ($request->has('terminal_leave')) {
-            $leaveDetails[] = 'Terminal Leave';
-        }
-    }
-
-    if ($request->leave_type === 'Others') {
-        if ($request->filled('others_details')) {
-            $leaveDetails[] = 'Other Details';
-            $leaveDetails[] = $request->others_details;
-        }
-    }
-
-
-    // if ($request->leave_type === 'Mandatory Leave') {
-    //     $currentYear = Carbon::now()->year;
-
-    //     $mandatoryLeaveUsed = Leave::where('user_id', $user->id)
-    //         ->where('leave_type', 'Mandatory Leave')
-    //         ->whereYear('start_date', $currentYear)
-    //         ->whereIn('status', ['approved'])
-    //         ->sum('days_applied');
-
-    //     $remainingMandatoryLeave = 5 - $mandatoryLeaveUsed;
-
-    //     if ($daysApplied > $remainingMandatoryLeave) {
-    //         return redirect()->back()->withErrors(['end_date' => 'You have exceeded the 5-day Mandatory Leave for the year.']);
-    //     }
-
-
-    //     $user->vacation_leave_balance = $user->vacation_leave_balance - $daysApplied;
-    //     $user->save();
-
-    // }
-
-
-
-    $newSignature = $request->hasFile('signature') ? PrivateFiles::store($request->file('signature'), 'signatures') : null;
-
-    $violations = [];
-    if ($isViolatesPriorDays) {
-        $violations[] = [];
-    }
-    if ($request->leave_type === 'Sick Leave' && $daysBetween >= 7 && $startDate < now()) {
-        $violations[] = ['violation_type' => 'sick_leave'];
-    }
-
-    try {
-        $service->file($user, [
-            'leave_type' => $request->leave_type,
-            'leave_details' => json_encode($leaveDetails),
-            'start_date' => $request->start_date,
-            'end_date' => $request->end_date,
-            'salary_file' => $request->salary_file,
-            'days_applied' => $daysApplied,
-            'commutation' => $request->commutation,
-            'date_filing' => now(),
-            'reason' => $request->reason,
-            'signature' => $newSignature,
-            'leave_files' => json_encode($leaveFiles),
-            'status' => 'pending',
-        ], $violations);
-    } catch (LeaveActionException $e) {
-        foreach ($leaveFiles as $path) {
-            PrivateFiles::delete($path);
-        }
-        PrivateFiles::delete($newSignature);
-        return back()->withInput()->withErrors(['end_date' => $e->getMessage()]);
-    }
-
-    notify()->success('Leave request submitted successfully! It is now pending approval.');
-    return redirect()->back();
-}
-
     public function makeCTORequest()
     {
         $overtimereq = OvertimeRequest::where('user_id', auth()->id())->get();
@@ -481,11 +107,195 @@ class AdminController extends Controller
         return view('admin.make_cto_request', compact('overtimereq', 'appliedDates', 'holidays'));
     }
 
-    public function requests()
+    public function storeCTO(Request $request)
+{
+    //CHANGE 4 to 5 and 8 to 10
+    $ctoHoursMap = [
+        'halfday_morning' => 4,
+        'halfday_afternoon' => 4,
+        'wholeday' => 8,
+    ];
+
+    $datesArray = explode(', ', $request->inclusive_dates);
+    $validDates = [];
+
+    foreach ($datesArray as $date) {
+        if (!strtotime($date)) {
+            return back()->withErrors(['inclusive_dates' => 'Invalid date format detected']);
+        }
+        $validDates[] = $date;
+    }
+
+    $totalHours = 0;
+    if ($request->cto_type !== 'none') {
+        $dayCount = count($validDates);
+        $hoursPerDay = $ctoHoursMap[$request->cto_type] ?? 0;
+        $totalHours = $dayCount * $hoursPerDay;
+    }
+
+    $request->validate([
+        'inclusive_dates' => 'required|string',
+        'cto_type' => 'nullable|in:none,halfday_morning,halfday_afternoon,wholeday',
+        'signature' => auth()->user()->signature_path
+            ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120'
+            : 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
+    ]);
+
+
+    // if ($totalHours < 4 || $totalHours % 4 !== 0) {
+    //     return back()->withErrors([
+    //         'cto_type' => 'Working hours must be a multiple of 4 and at least 4 hours.'
+    //     ])->withInput();
+    // }
+
+    // Handle signature BEFORE transaction
+    $signaturePath = auth()->user()->signature_path;
+
+    if ($request->hasFile('signature')) {
+        $signatureFile = $request->file('signature');
+        $filename = $signatureFile->hashName();
+
+        $signaturePath = $signatureFile->storeAs(
+            'signatures',
+            $filename,
+            'local'
+        );
+
+        auth()->user()->update([
+            'signature_path' => $signaturePath
+        ]);
+    }
+
+    // 🔥 SYNC CHECK - SEPARATE TRANSACTION BEFORE MAIN ONE
+    DB::transaction(function () use (&$user) {
+
+        $user = User::where('id', auth()->id())->lockForUpdate()->first();
+
+        $actualBalance = $user->cocLogs()
+            ->where('is_expired', false)
+            ->sum('coc_earned');
+
+        if ($user->overtime_balance != $actualBalance) {
+            \Log::warning('Auto-syncing COC balance before request submission', [
+                'user_id' => $user->id,
+                'user_name' => $user->name,
+                'old_balance' => $user->overtime_balance,
+                'actual_balance' => $actualBalance,
+            ]);
+
+            $user->overtime_balance = $actualBalance;
+            $user->save();
+
+            // Update auth cache immediately
+            auth()->setUser($user->fresh());
+        }
+    });
+
+    // Refresh user after sync transaction
+    $user = User::find(auth()->id());
+
+    // Check balance BEFORE starting main transaction
+    if ($totalHours > $user->overtime_balance) {
+        notify()->error('You cannot apply more than your available COC balance (' . $user->overtime_balance . ' hours).');
+        return back()->withErrors([
+            'cto_type' => 'You cannot apply more than your available COC balance (' . $user->overtime_balance . ' hours).'
+        ])->withInput();
+    }
+
+    // 🔥 MAIN TRANSACTION - For deduction and request creation
+    DB::beginTransaction();
+    try {
+        // Get fresh locked user instance
+        $user = User::where('id', auth()->id())->lockForUpdate()->first();
+
+        // Deduct from COC logs
+        $this->deductOldestCocLog($user, $totalHours);
+
+        // Deduct from user balance
+        $user->overtime_balance -= $totalHours;
+        $user->save();
+
+        // Create request
+        OvertimeRequest::create([
+            'user_id' => $user->id,
+            'date_filed' => now(),
+            'working_hours_applied' => $totalHours,
+            'signature' => $signaturePath,
+            'inclusive_dates' => $request->inclusive_dates,
+            'admin_status' => 'pending',
+            'hr_status' => 'pending',
+            'total_earned_cocs' => $user->overtime_balance + $totalHours,
+            'used_cocs' => $totalHours,
+            'remaining_cocs' => $user->overtime_balance
+        ]);
+
+        DB::commit();
+
+        // Update auth cache with latest data
+        auth()->setUser($user->fresh());
+
+        notify()->success('Overtime request submitted successfully! Pending admin review.');
+        return redirect()->back();
+
+    } catch (\Exception $e) {
+        DB::rollBack();
+
+        notify()->error($e->getMessage());
+        return back()->withErrors(['error' => $e->getMessage()])->withInput();
+    }
+}
+
+    private function deductOldestCocLog($user, int $totalHours): void
+        {
+            // Get COC logs with lock to prevent concurrent modifications
+            $cocLogs = $user->cocLogs()
+                ->where('is_expired', false)
+                ->where('coc_earned', '>', 0)
+                ->orderBy('expires_at', 'asc')
+                ->lockForUpdate()
+                ->get();
+
+            $originalTotalHours = $totalHours; // Keep track for error message
+
+            foreach ($cocLogs as $cocLog) {
+                if ($totalHours <= 0) {
+                    break;
+                }
+
+                $available = $cocLog->coc_earned;
+
+                if ($available <= 0) {
+                    continue;
+                }
+
+                if ($available >= $totalHours) {
+                    // Enough balance in this log
+                    $cocLog->coc_earned -= $totalHours;
+                    $cocLog->consumed += $totalHours;
+                    $totalHours = 0;
+                } else {
+                    // Not enough → consume everything
+                    $cocLog->consumed += $available;
+                    $cocLog->coc_earned = 0;
+                    $totalHours -= $available;
+                }
+
+                $cocLog->save();
+            }
+
+            // If there are still hours remaining, throw exception
+            if ($totalHours > 0) {
+                throw new \Exception('Not enough COC balance to deduct. Required: ' . $originalTotalHours . ' hours, but only ' . ($originalTotalHours - $totalHours) . ' hours available in COC logs.');
+            }
+        }
+
+    public function requests(\App\Services\RequestListNotifications $notifications)
     {
         if (Auth::user()->role !== 'admin') {
             abort(403, 'Unauthorized access.');
         }
+
+        $notifications->markSeen(Auth::user());
 
         $leaveApplications = Leave::where('admin_status', 'pending')
             ->orderBy('created_at', 'desc')
@@ -674,10 +484,7 @@ class AdminController extends Controller
                     'filed_date' => $violation->created_at
                         ->timezone('Asia/Manila')
                         ->format('Y-m-d h:i A'),
-                    // Authorized download URLs only; raw storage paths are no longer public.
-                    'leave_files' => $violation->leave && auth()->user()->can('viewAttachments', $violation->leave)
-                        ? $violation->leave->attachmentUrls()
-                        : null,
+                    'leave_files' => $violation->leave->leave_files ? $violation->leave->leave_files : null,
                 ];
             });
 
@@ -687,7 +494,6 @@ class AdminController extends Controller
 
     public function show($id) {
         $leave = Leave::findOrFail($id);
-        $this->authorize('view', $leave);
 
         return view('admin.leave_show', compact('leave'));
     }
@@ -695,7 +501,6 @@ class AdminController extends Controller
     public function viewPdf($id)
     {
         $leave = Leave::findOrFail($id);
-        $this->authorize('view', $leave);
         $officials = HRSupervisor::all();
 
         $supervisor = User::where('role', 'supervisor')->first();
@@ -709,7 +514,6 @@ class AdminController extends Controller
     public function viewCtoPdf($id)
 {
     $overtime = OvertimeRequest::findOrFail($id);
-    $this->authorize('view', $overtime);
 
      $earned = CocLog::whereNotNull('certification_coc')
             ->orderByDesc(DB::raw('GREATEST(created_at, updated_at)'))
@@ -723,103 +527,86 @@ class AdminController extends Controller
     return $pdf->stream('overtime_request_' . $overtime->id . '.pdf');
 }
 
-    
 
 
+    public function review(Request $request, Leave $leave)
+    {
+        $request->validate([
+            'admin_status' => 'required|in:Approved,Rejected',
+            'disapproval_reason' => 'nullable|string',
+        ]);
 
+        $adminStatus = strtolower($request->admin_status);
 
+        $leave = DB::transaction(function () use ($request, $leave, $adminStatus) {
+            $leave = Leave::lockForUpdate()->findOrFail($leave->id);
+            abort_unless($leave->canBeCancelled(), 403, 'This leave request has already been finalized.');
+            abort_unless($leave->admin_status === 'pending', 403, 'Admin review has already been completed.');
 
+            if ($adminStatus === 'rejected') {
+                $user = User::lockForUpdate()->findOrFail($leave->user_id);
+                app(EmployeeController::class)->restoreLeaveBalance($user, $leave);
+                app(\App\Services\LeaveDateReview::class)->rejectAll($leave, $request);
+            } else {
+                app(\App\Services\LeaveDateReview::class)->apply($leave, $request, false);
+            }
+            $leave->update([
+                'admin_status' => $adminStatus,
+                'status' => $adminStatus === 'rejected' ? 'rejected' : $leave->status,
+                'disapproval_reason' => $request->disapproval_reason,
+                'admin_id' => Auth::id(),
+            ]);
 
+            return $leave;
+        });
 
+        if ($leave->status !== 'pending') {
+            $leave->user->notify(new LeaveStatusNotification(
+                $leave,
+                "Your leave request has been <span class='text-red-500'>returned</span> by the Admin.",
+                $leave,
+                'leave'
+            ));
+        }
 
-
-
-
-
-
-
-    public function review(Request $request, Leave $leave, LeaveRequestService $service)
-{
-
-
-
-    $request->validate([
-        'admin_status' => 'required|in:Approved,Rejected',
-        'disapproval_reason' => 'nullable|string',
-    ]);
-
-
-
-    $admin_status = strtolower($request->admin_status);
-
-    $user = $leave->user;
-
-    $attributes = [
-        'admin_status' => $admin_status,
-        'disapproval_reason' => $request->disapproval_reason,
-        'admin_id' => Auth::id(),
-    ];
-
-    if ($admin_status === 'rejected') {
-        // Returns the days to the owner once, only if the request still holds them.
-        $service->reject($leave, $attributes);
-    } else {
-        $leave->update($attributes);
+        return Redirect::route('admin.requests');
     }
 
-    // dd(($status));
+    public function ctoreview(Request $request, OvertimeRequest $cto)
+    {
+        $request->validate([
+            'admin_status' => 'required|in:Ready for Review,rejected',
+        ]);
 
-    if($leave->status !== 'pending'){
-        $user->notify(new LeaveStatusNotification($leave,
-            "Your leave request has been <span class='" .
-            ($leave->status === 'pending' ? 'text-green-500' : 'text-red-500') . "'>" .
-            ($leave->status === 'pending' ? 'approved' : 'returned' ) . "</span> by the Admin.",
-            $leave,
-            'leave'
-        ));
+        $adminStatus = $request->admin_status;
+
+        DB::transaction(function () use ($cto, $adminStatus) {
+            $cto = OvertimeRequest::lockForUpdate()->findOrFail($cto->id);
+            abort_unless($cto->canBeCancelled(), 403, 'This CTO request has already been finalized.');
+
+            if ($adminStatus === 'rejected') {
+                $user = User::lockForUpdate()->findOrFail($cto->user_id);
+                $this->restoreNewestCocLog($user, $cto->working_hours_applied);
+                $user->increment('overtime_balance', $cto->working_hours_applied);
+            }
+
+            $cto->update([
+                'admin_status' => $adminStatus,
+                'admin_id' => Auth::id(),
+            ]);
+        });
+
+        return Redirect::route('admin.requests');
     }
-
-
-
-return Redirect::route('admin.requests');
-
-}
-
-public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestService $service)
-{
-    $request->validate([
-        'admin_status' => 'required|in:Ready for Review,rejected',
-    ]);
-
-    $admin_status = strtolower($request->admin_status);
-
-    $attributes = [
-        'admin_status' => $admin_status,
-        'admin_id' => Auth::id(),
-    ];
-
-    if ($admin_status === 'rejected') {
-        // Returns the hours to the owner once, only if the request still holds them.
-        $service->rejectCto($cto, $attributes);
-    } else {
-        $cto->update($attributes);
-    }
-
-
-    return Redirect::route('admin.requests');
-}
-
 
     public function showleave($id) {
         $leave = Leave::findOrFail($id);
-        $this->authorize('view', $leave);
 
         return view('admin.leave_details', compact('leave'));
     }
 
     public function showcto($id) {
         $cto = OvertimeRequest::findOrFail($id);
-        $this->authorize('view', $cto);
 
         return view('admin.cto_details', compact('cto'));
     }
@@ -837,7 +624,7 @@ public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestSe
                             ->where('status', 'approved')
                             ->where('end_date', '>=', $today)
                             ->with('user')
-                            ->get();
+                            ->get()->filter(fn (Leave $leave) => !$leave->hasPartialDateReview() || collect($leave->approvedDates())->contains(fn ($date) => $date >= $today));
         $monthPadded = str_pad($month, 2, '0', STR_PAD_LEFT);
         $year = now()->year;
 
@@ -851,13 +638,14 @@ public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestSe
     public function profile() {
         $user = Auth::user();
         $gender = $user->gender;
+        $currentYear = date('Y');
 
 
         $usedMandatoryLeaveDays = Leave::where('user_id', $user->id)
             ->where('leave_type', 'Mandatory Leave')
-            ->where('mandatory_approval_year', now('Asia/Manila')->year)
+            ->whereYear('start_date', $currentYear)
             ->where('status', 'approved')
-            ->sum('days_applied');
+            ->get()->sum(fn (Leave $leave) => $leave->approvedDayCount());
 
         $mandatoryBalance = $user->mandatory_leave_balance;
         $mandatoryLeaveDays = 5;
@@ -915,8 +703,7 @@ public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestSe
 
         $employees->each(function ($employee) {
             $employee->total_absences = $employee->leaves->sum(function ($leave) {
-                return \Carbon\Carbon::parse($leave->start_date)
-                        ->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1;
+                return $leave->absenceDays();
             });
         });
         $employees = $employees->sortBy('total_absences')->take(10)->values();
@@ -997,7 +784,6 @@ public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestSe
     public function approveByAdmin($id)
     {
         $request = OvertimeRequest::findOrFail($id);
-        $this->authorize('view', $request);
 
         if ($request->admin_status === 'pending') {
             $request->update(['admin_status' => 'approved']);
@@ -1020,8 +806,7 @@ public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestSe
         ->get();
         $employees->each(function ($employee) {
             $employee->total_absences = $employee->leaves->sum(function ($leave) {
-                return \Carbon\Carbon::parse($leave->start_date)
-                        ->diffInDays(\Carbon\Carbon::parse($leave->end_date)) + 1;
+                return $leave->absenceDays();
             });
         });
         $employees = $employees
@@ -1079,18 +864,85 @@ public function ctoreview(Request $request, OvertimeRequest $cto, LeaveRequestSe
 
     public function myCtoRequests($id) {
         $overtime = OvertimeRequest::findOrFail($id);
-        $this->authorize('view', $overtime);
 
         return view('admin.CTO.my_cto_show', compact('overtime'));
     }
 
-    
+    public function updateCTO(Request $request, $id)
+    {
+        $request->validate([
+            'inclusive_dates' => 'required|string',
+            'working_hours_applied' => 'required|integer|min:0|multiple_of:4',
+        ]);
 
-    
+        $overtime = OvertimeRequest::findOrFail($id);
+        $user = Auth::user();
 
-    
+        $oldHours = $overtime->working_hours_applied;
+        $newHours = $request->working_hours_applied;
+        $diff = $newHours - $oldHours;
 
-    
+        if ($diff > 0 && $diff > $user->overtime_balance) {
+            notify()->error('You do not have enough available COC balance to increase the hours.');
+            return redirect()->back()->withInput();
+        }
 
-    
+        if ($diff !== 0) {
+            if ($diff > 0) {
+                $user->decrement('overtime_balance', $diff);
+            } else {
+                $user->increment('overtime_balance', abs($diff));
+            }
+        }
+
+        $overtime->update([
+            'inclusive_dates' => $request->inclusive_dates,
+            'working_hours_applied' => $newHours,
+        ]);
+
+        notify()->success('Overtime request updated successfully.');
+        return redirect()->back();
+    }
+
+
+
+    private function restoreNewestCocLog($user, int $totalHours): void
+    {
+        $cocLogs = $user->cocLogs()
+            ->where('consumed', '>', 0)
+            ->orderBy('expires_at', 'desc') // NEWEST first
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($cocLogs as $cocLog) {
+            if ($totalHours <= 0) {
+                break;
+            }
+
+            $restorable = $cocLog->consumed;
+
+            if ($restorable <= 0) {
+                continue;
+            }
+
+            if ($restorable >= $totalHours) {
+                // Can fully restore here
+                $cocLog->consumed -= $totalHours;
+                $cocLog->coc_earned += $totalHours;
+                $totalHours = 0;
+            } else {
+                // Restore everything and continue
+                $cocLog->coc_earned += $restorable;
+                $cocLog->consumed = 0;
+                $totalHours -= $restorable;
+            }
+
+            $cocLog->save();
+        }
+
+        if ($totalHours > 0) {
+            throw new \Exception('Unable to fully restore COC balance.');
+        }
+    }
+
 }
