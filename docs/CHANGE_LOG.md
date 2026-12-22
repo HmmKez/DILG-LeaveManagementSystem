@@ -1,8 +1,38 @@
 # DILG Bohol LMS and CTO Change Log
 
-**Last updated:** December 19, 2026
+**Last updated:** December 22, 2026
 
-The following changes have been implemented in the separate local project and verified using its isolated test environment. Production deployment and historical data reconciliation are pending.
+This log documents the work from the initial clone of the original DILG Bohol LMS through the published workflow updates. The initial scope covered Phases 0 and 1 of the supplied improvement plan. Subsequent changes address individual requested fixes and workflows. Production deployment and historical data reconciliation are pending.
+
+## Initial clone and Phase 0 — Test setup
+
+- Created a separate working checkout based on original revision `b65c4d4`.
+- Configured PHPUnit to use an isolated in-memory SQLite database. Added or expanded factories for the employee, admin, HR and supervisor roles, leave requests, CTO requests and COC logs.
+- Added an end-to-end leave-filing test and captured the initial route inventory in [routes-before.txt](routes-before.txt).
+
+**Why this matters.** Automated regression tests can run independently of real employee balances and the route inventory provides a reference for reviewing security changes.
+
+## Phase 1 — Access control, request integrity and deployment preparation
+
+| Change | Relevance |
+| --- | --- |
+| Disabled public registration routes and removed registration links. | User creation is controlled by HR. |
+| Restricted COC management to authorized roles, validated employee and hours inputs, and made issuance and balance changes transactional. | Prevents unauthorized issuance and inconsistent credit balances. The later HR activity/Admin issuance workflow further refines these permissions. |
+| Added leave and CTO ownership policies, model binding and authorization checks. | Employees can only access or act on their own records. Authorized reviewers retain review access. |
+| Corrected leave and CTO cancellation refunds, including the CTO duplicate addition. | Refunds go to the request owner and occur once within a transaction. Later changes restrict cancellation to requests awaiting final approval. |
+| Fixed supervisor rejection refunds and standardized the rejected status. | Supervisor rejection restores held leave credits once. |
+| Made pending leave edits reconcile the old and new leave type, duration and balances within one transaction. | Changing a request cannot leave its previous deduction in place. Requests already reviewed are protected from editing. |
+| Initially protected request withdrawal with status and refund checks. | The subsequent request-retention change removed deletion and withdrawal actions entirely. |
+| Moved new leave attachments and signatures to private storage and added authorized downloads. Added `php artisan files:make-private` for existing documents. | Protects sensitive files and preserves their recorded paths during deployment. |
+| Added the [deployment checklist](DEPLOYMENT_CHECKLIST.md) and recorded the Phase 1 route inventory in [routes-after.txt](routes-after.txt). | Documents production configuration, storage migration, backup and verification steps. |
+
+The Phase 1 route comparison recorded 199 routes before the changes and 197 afterward. Automated tests cover registration, request ownership, COC permissions, balance reconciliation and protected files.
+
+## Local testing and startup
+
+An isolated manual MySQL database was configured on port 3308, using `.env.manual` and fictional demo accounts. The Windows launcher at `scripts/start-manual.cmd` starts the system on port 8001, waits for the database to become ready and uses a single PHP development-server worker. Local setup and testing commands are recorded in [Local Testing](LOCAL_TESTING.md).
+
+**Why this matters.** The separate test environment allows manual testing against MySQL while protecting the original installation and employee records.
 
 ## 1. Monthly leave crediting
 
@@ -109,6 +139,12 @@ HR may still specify approved days with and without pay. Their total must match 
 Admin and HR now see a confirmation dialog before forwarding or finally approving leave and CTO requests. For multi-day leave requests the dialog displays how many dates are approved and disapproved. Reviewers can go back to adjust the form before submitting.
 
 **Why this matters.** The additional confirmation reduces accidental approvals and provides a final opportunity to verify the date decisions before applying credit adjustments or changing the request status.
+
+## GitHub publication
+
+The tested project was published on December 20, 2026 to `HmmKez/DILG-LeaveManagementSystem` at commit `af6f88f`. The upload initially used `workflow-updates`, then the repository's default `main` branch was advanced to the same commit on the user's instruction. Previous commit `d1fe729` remains in the destination repository's history.
+
+The publication used sanitized demo seeders and assets. Employee profile photos, real employee seed records, private local databases, credentials and generated dependencies were excluded. The published snapshot passed 89 tests with 812 assertions. The original source repository was kept separate from the destination repository.
 
 ## Deployment and verification
 
